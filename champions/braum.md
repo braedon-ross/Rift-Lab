@@ -1,5 +1,7 @@
 # Braum
 
+![Braum portrait](https://ddragon.leagueoflegends.com/cdn/16.23.1/img/champion/Braum.png)
+
 Role coverage reviewed for patch **26.23** on 3 December 2026.
 
 ## Support

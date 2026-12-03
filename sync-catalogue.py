@@ -11,6 +11,11 @@ DATA_BLOCK = re.compile(
     r'(<script id="champion-catalogue" type="application/json">)\n.*?\n(</script>)',
     re.DOTALL,
 )
+PORTRAIT = re.compile(
+    r"^!\[[^\n]+\]\((https://ddragon\.leagueoflegends\.com/cdn/"
+    r"\d+\.\d+\.\d+/img/champion/[A-Za-z0-9]+\.png)\)$",
+    re.MULTILINE,
+)
 
 
 def read_champion(path):
@@ -18,8 +23,9 @@ def read_champion(path):
     heading, *sections = re.split(r"^## ", markdown, flags=re.MULTILINE)
     title = re.search(r"^# ([^\n]+)$", heading, re.MULTILINE)
     review = re.search(r"patch \*\*([^*]+)\*\* on ([^.]+)", heading)
-    if not title or not review or not sections:
-        raise ValueError(f"Missing champion heading, review date or role in {path.name}")
+    portrait = PORTRAIT.search(heading)
+    if not title or not review or not portrait or not sections:
+        raise ValueError(f"Missing champion heading, review date, portrait or role in {path.name}")
 
     notes = {}
     for section in sections:
@@ -38,6 +44,7 @@ def read_champion(path):
         "name": title[1],
         "patch": review[1],
         "reviewed": review[2],
+        "portrait": portrait[1],
         "notes": notes,
         "markdown": markdown,
     }

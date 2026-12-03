@@ -4,6 +4,8 @@ Patch **26.23**, reviewed 3 December 2026. The catalogue covers all 173 champion
 
 Each champion has a separate Markdown file. For example, [Bard](bard.md) has a Support section, [Ashe](ashe.md) covers ADC and Support, and [Lux](lux.md) covers ADC, Support and Mid. The **ADC** heading means the farming bot-lane slot, including magic-damage carries such as Karthus and Seraphine.
 
+Each file includes a patch-versioned portrait URL from Riot Data Dragon. The catalogue shows initials when it can’t load an image.
+
 ## How roles were picked
 
 The catalogue starts with roles listed by the ranked role sources below. Additional roles were added where ranked usage and guide advice supported a distinct playstyle. The additional broad scan looked for at least 4,800 games and a 48% win rate in the source’s Emerald+ sample. A few frequently played specialist supports had a larger sample and a slightly lower win rate. These are catalogue rules for this snapshot. Balance, sample size, rank and region can all affect which roles are worth including.
