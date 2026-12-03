@@ -350,28 +350,6 @@
   .profile-avatar-frame:has(.profile-avatar[hidden]) { display: none; }
   .profile-avatar { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 26%; border: 2px solid var(--accent); border-radius: var(--radius); }
   .profile-hero .profile-flair { color: var(--accent); font-size: .875rem; font-weight: 700; }
-  .profile-signature { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
-  .profile-signature[data-entrance="hextech"] { --signature: #8ef0ff; }
-  .profile-signature[data-entrance="void"] { --signature: #d3a2ff; }
-  .profile-signature[data-entrance="poro"] { --signature: #ffb7d8; }
-  .signature-spark {
-    position: absolute; left: 50%; top: 62%; margin: 0;
-    color: var(--signature); text-shadow: 0 0 12px var(--signature);
-    font-size: var(--spark-size); line-height: 1; opacity: 0;
-    animation: signature-burst 950ms cubic-bezier(.15,.7,.4,1) var(--spark-delay) both;
-  }
-  .signature-glow {
-    position: absolute; inset: 0;
-    background: radial-gradient(ellipse at 50% 62%, color-mix(in srgb, var(--signature) 30%, transparent), transparent 64%);
-    animation: signature-glow 900ms ease-out both;
-  }
-  @keyframes signature-burst {
-    0% { opacity: 0; transform: translate(-50%, -50%) scale(.25); }
-    25% { opacity: .95; }
-    100% { opacity: 0; transform: translate(var(--spark-x), var(--spark-y)) scale(.75) rotate(var(--spark-rotation)); }
-  }
-  @keyframes signature-glow { 0%, 100% { opacity: 0; } 28% { opacity: .7; } }
-  @media (prefers-reduced-motion: reduce) { .signature-spark, .signature-glow { animation: none; } }
   .profile-form select {
     display: block; width: 100%; margin-top: 4px; padding: 8px; border: 1px solid var(--border);
     border-radius: var(--control-radius); background: var(--surface); color: var(--strong); font: inherit; font-size: 16px;
@@ -402,6 +380,23 @@
   }
   .status a { color: var(--muted); }
   .attribution { width: 100%; }
+
+  .duo-pickers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 620px; }
+  .duo-pickers select { display: block; width: 100%; padding: 8px; margin-top: 5px; color: var(--strong); background: var(--surface); border: 1px solid var(--outline); border-radius: var(--control-radius); font: inherit; font-size: 16px; }
+  .duo-result { margin-top: 18px; max-width: 780px; }
+  .duo-result .champion-cell { display: inline-flex; margin-right: 14px; }
+  .duo-result h3, .death-entry ul { margin-bottom: 4px; }
+  .duo-result p { margin-top: 4px; }
+  .death-dialog { width: min(620px, calc(100% - 28px)); max-height: 85dvh; padding: 18px; color: var(--strong); background: var(--panel); border: 1px solid var(--outline); border-radius: var(--radius); }
+  .death-dialog::backdrop { background: #000a; }
+  .death-dialog form { float: right; margin-left: 12px; }
+  .death-list { padding-left: 24px; }
+  .death-entry { padding: 10px 0; border-top: 1px solid var(--outline); }
+  .death-entry p { margin: 5px 0; }
+  .death-entry button { margin-top: 6px; }
+  .stats-match .filter { grid-column: 1 / -1; justify-self: start; }
+  .duo-result .filter { margin: 4px 6px 4px 0; }
+
   .app-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
   .app-nav a { text-decoration: none; color: var(--muted); border: 1px solid transparent; border-radius: var(--control-radius); padding: 5px 9px; }
   .app-nav a:hover { color: var(--strong); background: var(--surface); }
@@ -654,6 +649,7 @@
     <nav class="app-nav" aria-label="Rift Lab">
       <a href="#home" id="home-link">My Stats</a>
       <a href="#live" id="live-link">Live Match</a>
+      <a href="#duo" id="duo-link">Duo Combos</a>
       <a href="#draft" id="draft-link">Champ Select</a>
       <a href="#champions" id="champions-link">Champions</a>
       <a href="#account" id="account-link">Account</a>
@@ -662,6 +658,22 @@
     <span id="patch-label"></span>
   </header>
 
+  <section class="app-view dashboard" id="duo-view" aria-labelledby="duo-heading" hidden>
+    <h1 id="duo-heading">Duo Combo Finder</h1>
+    <div class="duo-pickers">
+      <label class="data-subtitle">ADC <select id="duo-adc"></select></label>
+      <label class="data-subtitle">Support <select id="duo-support"></select></label>
+    </div>
+    <article class="note duo-result" id="duo-result" aria-live="polite"></article>
+  </section>
+
+  <dialog class="death-dialog" id="death-dialog" aria-labelledby="death-heading">
+    <form method="dialog"><button class="filter" type="submit">Close</button></form>
+    <h2 id="death-heading">Death Bookmarks</h2>
+    <p id="death-match"></p>
+    <p id="death-status" role="status"></p>
+    <ol id="death-list" class="death-list"></ol>
+  </dialog>
   <div class="app-view" id="home-view">
     <section class="hero dash-hero" aria-labelledby="player-name">
       <div class="player">
@@ -825,6 +837,7 @@
           <span id="champion-portrait"></span>
           <h2 class="champion-name" id="champion-name" tabindex="-1"></h2>
         </div>
+        <a class="filter" id="champion-duo-link" href="#duo" hidden>Find a bot-lane partner</a>
         <div class="role-tabs" id="role-tabs" role="group" aria-label="Read role note"></div>
         <article class="note" aria-labelledby="note-title">
           <h3 id="note-title"></h3>
@@ -919,7 +932,6 @@
   <section class="app-view" id="profile-view" aria-labelledby="profile-title" hidden>
     <header class="hero hero-copy profile-hero">
       <img class="profile-banner" id="profile-banner" alt="" hidden>
-      <div class="profile-signature" id="profile-signature" aria-hidden="true"></div>
       <div class="profile-header-body">
         <div class="profile-avatar-frame" id="profile-avatar-frame" hidden>
           <img class="profile-avatar" id="profile-avatar" alt="" hidden>
@@ -931,7 +943,6 @@
           <p id="profile-identity" hidden></p>
           <div class="profile-actions">
             <div class="profile-actions" id="profile-actions"></div>
-            <button class="filter" id="profile-entrance-play" type="button" hidden>Play entrance</button>
           </div>
         </div>
       </div>
@@ -949,12 +960,6 @@
                 <option value="">No title</option><option value="ward-enjoyer">Ward Enjoyer</option>
                 <option value="last-game">One Last Game</option><option value="poro-parent">Poro Parent</option>
                 <option value="objective-gremlin">Objective Gremlin</option><option value="river-taxi">River Taxi</option>
-              </select>
-            </label>
-            <label class="data-subtitle">Signature entrance
-              <select id="profile-entrance-select">
-                <option value="">No entrance</option><option value="hextech">Hextech Pulse</option>
-                <option value="void">Void Rift</option><option value="poro">Poro Party</option>
               </select>
             </label>
             <fieldset class="profile-mains-fields" id="profile-mains-fields">
@@ -1125,8 +1130,6 @@
   let socialState;
   let socialRequest;
   let profileVersion = 0;
-  let signatureTimer;
-  const signatureGlyphs = { hextech: ["+", "✦", "◈"], void: ["◈", "·", "✦"], poro: ["♥", "♡", "·"] };
   const profileArt = new Map();
   const profileArtNames = new Map();
   const profileArtSelection = { avatar: "Ashe", banner: "Ashe" };
@@ -1305,6 +1308,12 @@
 
     element("file-path").textContent = "> read ./champions/" + id + ".md";
     element("champion-name").textContent = name;
+    const duoLink = element("champion-duo-link");
+    const canPlayAdc = duoRole(activeChampion, "ADC");
+    const canSupport = duoRole(activeChampion, "Support");
+    const role = canSupport && (activeRole === "Support" || !canPlayAdc) ? "support" : canPlayAdc ? "adc" : "";
+    duoLink.hidden = !role;
+    if (role) duoLink.href = "#duo/" + role + "/" + activeChampion.id;
     element("champion-portrait").replaceChildren(portrait(activeChampion, "eager"));
     element("reviewed").textContent = "Patch " + patch + " · Reviewed " + reviewed;
 
@@ -1743,6 +1752,7 @@
       result.textContent = label;
       result.dataset.result = kind;
       row.append(championCell(game.champion), context, result);
+      if (statsApi && game.matchId) row.append(deathButton(game));
       return row;
     }));
   }
@@ -1771,10 +1781,14 @@
     const run = change === -1 ? completed.length : change;
     element("form-summary").textContent = first ? run + (first.win ? " win" : " loss") +
       (run === 1 ? "" : first.win ? "s" : "es") + " in a row · " + record(completed) : "No completed games for these filters.";
-    element("match-count").textContent = matches.length > 5 ? "Latest 5 of " + matches.length : matches.length + " matches";
+    const count = matches.length > 5 ? "Latest 5 of " + matches.length : matches.length + " matches";
+    element("match-count").textContent = statsApi && matches.length && !player.matches.some((game) => game.matchId)
+      ? count + " · Refresh to load Death Bookmarks." : count;
     const showMatchDates = matches.some((game) => game.playedAt);
     const matchHeaders = ["Result", "Champion", "Queue / role", "K / D / A", "KP", "CS / min", "Vision", "Length"];
     if (showMatchDates) matchHeaders.push("Date");
+    const showBookmarks = statsApi && matches.some((game) => game.matchId);
+    if (showBookmarks) matchHeaders.push("Replay");
     displayTable("match-table", matchHeaders, matches.map((game) => {
       const result = document.createElement("span");
       const [label, kind] = matchOutcome(game);
@@ -1785,6 +1799,7 @@
         [game.kills, game.deaths, game.assists].join(" / "), asPercent(game.kp), fixed(game.csPerMinute),
         optionalNumber(game.vision), durationLabel(game.duration)];
       if (showMatchDates) row.push(game.playedAt ? viewDate(game.playedAt) : "—");
+      if (showBookmarks) row.push(deathButton(game));
       return row;
     }));
     displayTable("role-table", ["Role", "Games", "Record", "Win rate", "KP", "CS / min"], draftRoles.map((role) => {
@@ -2771,53 +2786,11 @@
     setArtImage(banner, profileArtwork(bannerKey, "banner"));
   }
 
-  function showProfilePersonality(flair, entrance) {
+  function showProfileTitle(flair) {
     const title = element("profile-flair");
     const titleOptions = [...element("profile-flair-select").options];
     title.textContent = flair ? titleOptions.find((option) => option.value === flair)?.textContent ?? "" : "";
     title.hidden = !title.textContent;
-    const play = element("profile-entrance-play");
-    const effects = [...element("profile-entrance-select").options];
-    const effect = Object.hasOwn(signatureGlyphs, entrance ?? "") ? effects.find((option) => option.value === entrance) : null;
-    play.dataset.entrance = effect?.value ?? "";
-    play.textContent = effect ? "Play " + effect.textContent : "Play entrance";
-    play.hidden = !effect;
-  }
-
-  function resetProfileEntrance() {
-    clearTimeout(signatureTimer);
-    element("profile-signature").replaceChildren();
-  }
-
-  function playProfileEntrance() {
-    const play = element("profile-entrance-play");
-    const kind = play.dataset.entrance;
-    if (!Object.hasOwn(signatureGlyphs, kind)) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      element("profile-status").textContent = play.textContent.replace(/^Play /, "") + " is selected. Motion is disabled.";
-      return;
-    }
-    resetProfileEntrance();
-    const layer = element("profile-signature");
-    layer.dataset.entrance = kind;
-    const glow = document.createElement("span");
-    glow.className = "signature-glow";
-    layer.append(glow);
-    const glyphs = signatureGlyphs[kind];
-    for (let index = 0; index < 14; index++) {
-      const spark = document.createElement("span");
-      const angle = index / 14 * Math.PI * 2;
-      const distance = 75 + (index % 4) * 28;
-      spark.className = "signature-spark";
-      spark.textContent = glyphs[index % glyphs.length];
-      spark.style.setProperty("--spark-x", Math.cos(angle) * distance + "px");
-      spark.style.setProperty("--spark-y", Math.sin(angle) * distance * .72 + "px");
-      spark.style.setProperty("--spark-size", 13 + (index % 5) * 4 + "px");
-      spark.style.setProperty("--spark-rotation", (index % 2 ? -1 : 1) * 30 + "deg");
-      spark.style.setProperty("--spark-delay", index % 4 * 32 + "ms");
-      layer.append(spark);
-    }
-    signatureTimer = setTimeout(resetProfileEntrance, 1100);
   }
 
   function updateArtworkControls() {
@@ -2886,7 +2859,6 @@
     identity.hidden = true;
     showProfileArt();
     showProfilePersonality();
-    resetProfileEntrance();
     viewLink.hidden = true;
     viewLink.replaceChildren();
     actions.replaceChildren();
@@ -2911,7 +2883,6 @@
         element("profile-riot-input").value = profile?.riotId ?? "";
         element("profile-bio-input").value = profile?.bio ?? "";
         element("profile-flair-select").value = profile?.flair ?? "";
-        element("profile-entrance-select").value = profile?.entrance ?? "";
         element("profile-discoverable").checked = profile?.discoverable ?? false;
         profileMainSelection.forEach((_, index) => { profileMainSelection[index] = profile?.mains?.[index] ?? ""; });
         renderMainSlots();
@@ -2934,7 +2905,7 @@
       }
       if (!profile) return;
       showProfileArt(profile.avatar, profile.banner);
-      showProfilePersonality(profile.flair, profile.entrance);
+      showProfileTitle(profile.flair);
       renderProfileShowcase(profile);
       if (profile.riotId) {
         identity.textContent = profile.riotId;
@@ -2978,11 +2949,8 @@
     }
     const mains = element("profile-mains-fields");
     const flair = element("profile-flair-select");
-    const entrance = element("profile-entrance-select");
-    const previewPersonality = () => showProfilePersonality(flair.value, entrance.value);
+    const previewPersonality = () => showProfileTitle(flair.value);
     flair.addEventListener("change", previewPersonality);
-    entrance.addEventListener("change", previewPersonality);
-    element("profile-entrance-play").addEventListener("click", playProfileEntrance);
     mains.querySelectorAll("[data-main-pick]").forEach((pick, index) => {
       pick.addEventListener("click", () => {
         mainPickerSlot = index;
@@ -3017,7 +2985,7 @@
         await socialApi({ action: "profile", name: element("profile-name-input").value, riotId: element("profile-riot-input").value,
           avatar: avatar.value, avatarVersion: avatar.version, banner: banner.value, bannerVersion: banner.version,
           bio: element("profile-bio-input").value, mains: profileMainSelection.filter(Boolean),
-          flair: flair.value, entrance: entrance.value,
+          flair: flair.value,
           discoverable: element("profile-discoverable").checked });
         if (location.hash === "#profile") loadProfile();
       } catch (error) {
@@ -3101,14 +3069,221 @@
     }
   }
 
+
+  const duoNotes = {
+    "jhin/bard": [
+      "Bard’s Q stun gives Jhin time to line up W and extend the lockdown from range.",
+      "Bard looks for a Q through a minion or into a wall. Jhin holds W until the stun lands. If Bard opens with R, Jhin can place a trap under the target and aim W for the end of stasis.",
+      "Before Bard roams, check that Jhin can collect the next wave without being dove."
+    ],
+    "lucian/nami": [
+      "Nami’s E adds damage and a slow to Lucian’s burst, and her allied buffs help him get more value from his passive.",
+      "Nami puts E on Lucian before he dashes in. Lucian weaves passive shots between abilities. Nami follows the slow with bubble when the target has fewer ways out.",
+      "Wait for an opening before using the dash. It is your escape when the trade goes long."
+    ],
+    "xayah/rakan": [
+      "Rakan’s knockup buys Xayah time to lay feathers, and his longer shield dash to Xayah gives him a route back after engaging.",
+      "Xayah puts feathers behind the target before Rakan goes in. Pull them through the target as the knockup ends to extend the catch.",
+      "Check where the feathers actually are before committing. Rakan can shield and disengage if Xayah has a poor pull angle."
+    ],
+    "samira/nautilus": [
+      "Nautilus gives Samira reliable immobilises to follow, and his crowd control creates room for her to build Style.",
+      "Nautilus opens when Samira is in range to follow. Samira mixes attacks and abilities while Nautilus holds a second control spell for the enemy’s escape.",
+      "Track the enemy spells that can interrupt Samira’s ultimate. Forcing one out first can make the difference."
+    ],
+    "caitlyn/lux": [
+      "Lux’s binding gives Caitlyn a reliable trap target. Together they can pressure the wave from range and punish enemies who step up for a last hit.",
+      "Caitlyn saves a trap charge for Lux Q. Place it under the bound champion early enough to arm, then time your follow-up around the trap.",
+      "A pushed lane leaves both of you exposed to ganks. Ward before leaning into turret pressure."
+    ],
+    "lucian/braum": [
+      "Lucian’s double shots help stack Braum’s Concussive Blows quickly once Braum applies the first mark.",
+      "Braum lands Q or an auto to mark the target. Lucian follows immediately and weaves attacks after casts. Keep a way to back out after the stun.",
+      "Avoid dashing forward before the mark is applied unless you already have a clear opening."
+    ],
+    "miss-fortune/leona": [
+      "Leona can hold enemies in Bullet Time, and Miss Fortune can help trigger Sunlight during short trades.",
+      "Leona calls her engage before going in. Miss Fortune lines up R from a safe angle once targets are held, while Leona saves follow-up control for an escape or interrupt.",
+      "If an enemy can reach and interrupt Miss Fortune, control them first or change the angle."
+    ],
+    "jinx/thresh": [
+      "Thresh controls targets long enough for Jinx’s chompers to arm, and Lantern gives her an escape when she has to step up.",
+      "Jinx drops chompers along the hooked target’s exit or where Thresh will Flay them. Thresh can hold Lantern for the counter-engage.",
+      "Jinx should be close enough to follow before Thresh takes the second Q."
+    ],
+    "kogmaw/lulu": [
+      "Lulu’s attack speed, Pix and shields help Kog’Maw keep firing during his extended-range W window.",
+      "Line up Lulu’s buffs with Kog’Maw W. When an assassin can reach Kog’Maw, keep Polymorph available to stop the dive.",
+      "When W ends, give ground together and wait for the next window."
+    ],
+    "ashe/zyra": [
+      "Ashe’s slows make it easier for Zyra to land a root, and Zyra’s follow-up keeps targets near her plants.",
+      "Ashe tags a target with Volley or Arrow. Zyra aims E through their retreat and adds plants where they can keep attacking.",
+      "Both are vulnerable when caught from the side. Keep a ward on the route you can’t see before pushing."
+    ],
+    "kaisa/leona": [
+      "Leona’s immobilises add Plasma stacks for Kai’Sa and help her reach targets with short attack range.",
+      "Engage when Kai’Sa can follow. If the target steps away from the wave, Kai’Sa can get more missiles onto them with an isolated Q.",
+      "Avoid using Kai’Sa R into a group just because Leona marked one enemy. Check where you’ll land."
+    ],
+    "ezreal/karma": [
+      "Karma’s poke and shield help Ezreal trade from range and keep space while he lands Q.",
+      "Use the shield’s move speed to find an angle around the wave. Throw poke from different angles and hold Ezreal E when the enemy has engage ready.",
+      "Both need clear lines for poke. Work the wave together when opponents are hiding behind minions."
+    ],
+  };
+
+  function duoRole(champion, role) {
+    return !!champion.notes?.[role] || Object.keys(duoNotes).some((key) => key.split("/")[role === "ADC" ? 0 : 1] === champion.id);
+  }
+
+  function showDuo(adcId, supportId) {
+    const result = element("duo-result");
+    const adc = championById.get(adcId);
+    const support = championById.get(supportId);
+    result.replaceChildren();
+    if (!adc || !support) {
+      const prompt = document.createElement("p");
+      prompt.textContent = "Choose an ADC and a support to see how they can play the lane.";
+      result.append(prompt);
+      const writtenPartners = Object.keys(duoNotes).map((key) => key.split("/"))
+        .filter(([a, b]) => a === adcId || b === supportId);
+      for (const [a, b] of writtenPartners) {
+        const partner = championById.get(adc ? b : a);
+        const control = button(partner.name, "filter");
+        control.addEventListener("click", () => {
+          element("duo-adc").value = a;
+          element("duo-support").value = b;
+          showDuo(a, b);
+        });
+        result.append(control);
+      }
+      return;
+    }
+    if (adcId === supportId) {
+      result.textContent = "Choose two different champions.";
+      return;
+    }
+    result.append(championCell(adc.name), championCell(support.name));
+    const notes = duoNotes[adcId + "/" + supportId];
+    function addNote(title, content) {
+      const heading = document.createElement("h3");
+      heading.textContent = title;
+      const description = document.createElement("p");
+      description.textContent = content;
+      result.append(heading, description);
+    }
+    if (notes) {
+      ["Why it works", "How to maximise it", "Watch out for"].forEach((title, index) => addNote(title, notes[index]));
+    } else {
+      const heading = document.createElement("p");
+      heading.textContent = "Pair-specific guide coming later. Use these individual lane notes to plan your trades.";
+      result.append(heading);
+      addNote(adc.name + " · ADC", adc.notes?.ADC?.text ?? "See the champion catalogue for abilities and interactions.");
+      addNote(support.name + " · Support", support.notes?.Support?.text ?? "See the champion catalogue for abilities and interactions.");
+    }
+  }
+
+  function setupDuoFinder() {
+    for (const [id, role] of [["duo-adc", "ADC"], ["duo-support", "Support"]]) {
+      const input = element(id);
+      input.append(new Option("Choose " + role, ""));
+      for (const champion of champions.filter((entry) => duoRole(entry, role))) {
+        input.append(new Option(champion.name, champion.id));
+      }
+      input.addEventListener("change", () => showDuo(element("duo-adc").value, element("duo-support").value));
+    }
+    element("duo-adc").value = "jhin";
+    element("duo-support").value = "bard";
+  }
+
+  let deathRequest;
+  function deathButton(game) {
+    if (!statsApi || typeof game.matchId !== "string") return "—";
+    const control = button("Death bookmarks", "filter");
+    control.addEventListener("click", () => showDeathBookmarks(game));
+    return control;
+  }
+
+  async function showDeathBookmarks(game) {
+    const dialog = element("death-dialog");
+    const status = element("death-status");
+    const list = element("death-list");
+    const controller = new AbortController();
+    deathRequest?.abort();
+    deathRequest = controller;
+    element("death-match").textContent = [game.champion, game.queue, game.playedAt && viewDate(game.playedAt)].filter(Boolean).join(" · ");
+    status.textContent = "Loading Riot’s timeline…";
+    list.replaceChildren();
+    dialog.showModal();
+    const params = new URLSearchParams({ matchId: game.matchId, riotId: player.riotId, region: player.region.toLowerCase() });
+    try {
+      const response = await fetch("/api/death-bookmarks?" + params, { signal: controller.signal, cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Couldn’t load the timeline.");
+      if (controller.signal.aborted) return;
+      status.textContent = data.deaths.length
+        ? "Nearby events are from within 20 seconds on the match clock."
+        : "Riot recorded no deaths for you in this match timeline.";
+      for (const death of data.deaths) {
+        const time = timer(Math.floor(death.timestamp / 1000));
+        const entry = document.createElement("li");
+        entry.className = "death-entry";
+        const title = document.createElement("strong");
+        title.textContent = time + " · " + (death.killer ? "Killed by " + death.killer : "No champion credited");
+        entry.append(title);
+        if (death.assists.length) {
+          const assists = document.createElement("p");
+          assists.textContent = "Assisted by " + death.assists.join(", ");
+          entry.append(assists);
+        }
+        if (death.nearby.length) {
+          const nearby = document.createElement("ul");
+          for (const event of death.nearby) {
+            const detail = document.createElement("li");
+            detail.textContent = timer(Math.floor(event.timestamp / 1000)) + " · " + event.label;
+            nearby.append(detail);
+          }
+          entry.append(nearby);
+        }
+        const copy = button("Copy " + time, "filter");
+        copy.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(time);
+            status.textContent = time + " copied. Use it to find the moment in your League replay.";
+          } catch {
+            status.textContent = "Copy unavailable. Replay timestamp " + time + ".";
+          }
+        });
+        entry.append(copy);
+        list.append(entry);
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) status.textContent = error.message || "Couldn’t load the timeline.";
+    }
+  }
+
   function showView() {
-    const [route, championId] = location.hash.slice(1).split("/");
+    const [route, championId, duoChampion] = location.hash.slice(1).split("/");
+    const duoOpen = route === "duo";
+    element("duo-view").hidden = !duoOpen;
+    element("duo-link").setAttribute("aria-current", duoOpen ? "page" : "false");
+    if (duoOpen) {
+      if (["adc", "support"].includes(championId)) {
+        const picker = element("duo-" + championId);
+        if ([...picker.options].some((option) => option.value === duoChampion)) {
+          picker.value = duoChampion;
+          element(championId === "adc" ? "duo-support" : "duo-adc").value = "";
+        }
+      }
+      showDuo(element("duo-adc").value, element("duo-support").value);
+    }
     const browse = route === "champions";
     const draftOpen = route === "draft";
     const liveOpen = route === "live";
     const accountOpen = route === "account";
     const profileOpen = route === "profile";
-    element("home-view").hidden = browse || draftOpen || liveOpen || accountOpen || profileOpen;
+    element("home-view").hidden = duoOpen || browse || draftOpen || liveOpen || accountOpen || profileOpen;
     element("profile-view").hidden = !profileOpen;
     element("profile-link").setAttribute("aria-current", profileOpen ? "page" : "false");
     if (profileOpen) loadProfile(championId);
@@ -3319,6 +3494,8 @@
     field.append(streams);
   }
 
+  setupDuoFinder();
+  element("death-dialog").addEventListener("close", () => deathRequest?.abort());
   setupAppearance();
   setupAsciiRain();
   setupDashboard();

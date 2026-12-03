@@ -157,6 +157,7 @@ function matchSummary(match, puuid, names) {
       .reduce((total, participant) => total + participant.kills, 0);
   const cs = (player.totalMinionsKilled ?? 0) + (player.neutralMinionsKilled ?? 0);
   return {
+    matchId: match.metadata.matchId,
     champion: names.get(player.championId) ?? player.championName,
     queue: gameQueues[info.queueId] ?? info.gameMode ?? "Other",
     role: roles[player.teamPosition] ?? null,
@@ -281,6 +282,52 @@ async function lookupPlayer(id, region, key) {
   };
 }
 
+
+async function lookupDeathBookmarks(id, region, matchId, key) {
+  const [platform, host] = regions[region];
+  if (!new RegExp("^" + platform.toUpperCase() + "_[0-9]{1,20}$").test(matchId)) {
+    return json({ error: "Choose a match from this region." }, 400);
+  }
+  const [account, match] = await Promise.all([resolveAccount(id, region, key), getMatch(host, matchId, key)]);
+  const roster = match.info.participants;
+  const player = roster.find((entry) => entry.puuid === account.puuid);
+  if (!player) return json({ error: "This player wasn’t in the selected match." }, 404);
+  const timeline = await riotRequest(host, "/lol/match/v5/matches/" + matchId + "/timeline", key);
+  if (!timeline.info?.frames?.length) return json({ error: "Riot has no timeline for this match." }, 404);
+  return json({ deaths: deathBookmarks(timeline.info.frames, roster, player.participantId) });
+}
+
+function deathBookmarks(frames, roster, participantId) {
+  const names = new Map(roster.map((entry) => [entry.participantId, entry.championName]));
+  const events = frames.flatMap((frame) => frame.events).filter((event) => Number.isFinite(event?.timestamp));
+  function describe(event) {
+    if (event.type === "CHAMPION_KILL") {
+      const killer = names.get(event.killerId);
+      const victim = names.get(event.victimId) ?? "Unknown champion";
+      return killer ? killer + " took down " + victim : victim + " died";
+    }
+    if (event.type === "ELITE_MONSTER_KILL") {
+      const monsters = { DRAGON: "Dragon", BARON_NASHOR: "Baron Nashor", RIFTHERALD: "Rift Herald", HORDE: "Voidgrub",
+        ATAKHAN: "Atakhan" };
+      return (monsters[event.monsterType] ?? "Epic monster") + " taken";
+    }
+    if (event.type === "BUILDING_KILL") return event.buildingType === "TOWER_BUILDING" ? "Turret destroyed" : "Building destroyed";
+    return "";
+  }
+  const context = events.map((event) => ({ event, label: describe(event) })).filter((entry) => entry.label);
+  return events.filter((event) => event.type === "CHAMPION_KILL" && event.victimId === participantId)
+    .sort((a, b) => a.timestamp - b.timestamp)
+    .map((death) => ({
+      timestamp: death.timestamp,
+      killer: names.get(death.killerId) ?? null,
+      assists: (death.assistingParticipantIds ?? []).map((id) => names.get(id)).filter(Boolean),
+      nearby: context.filter(({ event }) => event !== death && Math.abs(event.timestamp - death.timestamp) <= 20000)
+        .sort((a, b) => Math.abs(a.event.timestamp - death.timestamp) - Math.abs(b.event.timestamp - death.timestamp))
+        .slice(0, 4).sort((a, b) => a.event.timestamp - b.event.timestamp)
+        .map(({ event, label }) => ({ timestamp: event.timestamp, label })),
+    }));
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -312,7 +359,8 @@ export default {
       return new Response(icon, { headers: { "Content-Type": "image/png" } });
     }
     const isLive = url.pathname === "/api/live-match";
-    if (!isLive && url.pathname !== "/api/player-stats") return json({ error: "Not found." }, 404);
+    const isDeaths = url.pathname === "/api/death-bookmarks";
+    if (!isLive && !isDeaths && url.pathname !== "/api/player-stats") return json({ error: "Not found." }, 404);
     if (!userId) return json({ error: "Sign in to Rift Lab." }, 401);
     const region = url.searchParams.get("region") ?? "";
     const playerId = url.searchParams.get("riotId") ?? "";
@@ -322,15 +370,16 @@ export default {
     }
     if (!env.RIOT_API_KEY) return json({ error: "A Riot API key hasn’t been configured for Rift Lab." }, 503);
     try {
+      if (isDeaths) return await lookupDeathBookmarks(parts.join("#"), region, url.searchParams.get("matchId") ?? "", env.RIOT_API_KEY);
       const lookup = isLive ? lookupLiveMatch : lookupPlayer;
       return json(await lookup(parts.join("#"), region, env.RIOT_API_KEY));
     } catch (error) {
       if (error instanceof RiotError) {
-        if (error.status === 404) return json({ error: "Player not found in this region." }, 404);
+        if (error.status === 404) return json({ error: isDeaths ? "Riot couldn’t find this player, match, or timeline." : "Player not found in this region." }, 404);
         if (error.status === 429) return json({ error: "Riot is rate limiting requests. Try again shortly." }, 429);
         if (error.status === 403 || error.status === 401) return json({ error: "Riot rejected the configured API key. It may have expired." }, 503);
       }
-      return json({ error: isLive ? "Riot’s active match service is temporarily unavailable." : "Riot stats are temporarily unavailable." }, 502);
+      return json({ error: isDeaths ? "Riot’s match timeline is temporarily unavailable." : isLive ? "Riot’s active match service is temporarily unavailable." : "Riot stats are temporarily unavailable." }, 502);
     }
   },
 };
