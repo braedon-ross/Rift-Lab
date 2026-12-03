@@ -284,8 +284,15 @@ async function lookupPlayer(id, region, key) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (request.method !== "GET") return json({ error: "Method not allowed." }, 405);
     const userId = request.headers.get("oai-authenticated-user-id");
+    if (url.pathname === "/api/social") {
+      try {
+        return await handleSocial(request, url, env.DB, userId);
+      } catch {
+        return json({ error: "Profile data is temporarily unavailable. Try again shortly." }, 503);
+      }
+    }
+    if (request.method !== "GET") return json({ error: "Method not allowed." }, 405);
     if (url.pathname === "/") return userId ? htmlResponse(APP_HTML) : redirectTo("/login");
     if (url.pathname === "/login") return userId ? redirectTo("/#account") : loginScreen();
     if (url.pathname === "/login-preview") {

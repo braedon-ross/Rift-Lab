@@ -246,6 +246,90 @@
   .champion-heading .champion-portrait { border-color: var(--accent); }
   .champion-heading { display: flex; gap: 15px; align-items: center; margin-bottom: 19px; }
   .champion-heading .portrait { --portrait-size: clamp(48px, 7vw, 73px); font-size: 19px; }
+  .champion-reference { margin-top: 20px; border: 1px solid var(--border); border-radius: var(--radius); }
+  .champion-reference > summary { padding: 10px 13px; cursor: pointer; font-weight: 700; }
+  .champion-reference[open] > summary { border-bottom: 1px solid var(--border); background: var(--surface); border-radius: var(--control-radius) var(--control-radius) 0 0; }
+  .champion-reference-body { padding: clamp(10px, 2.2vw, 16px); }
+  .champion-reference-body h3 { margin-bottom: 7px; font-size: .9375rem; }
+  .champion-trick-list { margin: 0 0 14px; padding-left: 20px; color: var(--muted); }
+  .champion-trick-list li + li { margin-top: 7px; }
+  .champion-reference-meta { margin-bottom: 13px; color: var(--muted); font-size: .8125rem; }
+  .champion-abilities { list-style: none; padding: 0; margin: 0 0 16px; }
+  .champion-ability { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 9px; padding: 10px 0; border-top: 1px solid var(--border); }
+  .champion-ability img { width: 34px; height: 34px; border: 1px solid var(--outline); border-radius: var(--control-radius); }
+  .champion-ability h4 { margin: 0 0 3px; font-size: .875rem; }
+  .champion-ability p { color: var(--muted); font-size: .8125rem; white-space: pre-line; }
+  .champion-ability p + p { margin-top: 5px; }
+  .champion-ability .ability-values { color: var(--accent); }
+  .reference-retry { margin-top: 8px; }
+  .skin-grid, .profile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .profile-grid { margin-top: 14px; }
+  .profile-grid .data-panel { grid-column: auto; }
+  .skin-card { min-width: 0; border: 1px solid var(--border); border-radius: var(--control-radius); overflow: hidden; background: var(--panel); }
+  .skin-card img { display: block; width: 100%; aspect-ratio: 1.75; object-fit: cover; background: var(--surface); }
+  .skin-card-inner { display: grid; gap: 8px; padding: 10px; }
+  .skin-card h4 { font-size: .875rem; margin: 0; overflow-wrap: anywhere; }
+  .skin-card button { justify-self: start; }
+  .profile-form { display: grid; gap: 8px; }
+  .profile-form input { width: 100%; min-width: 0; font-size: 16px; color: var(--strong); background: var(--surface); border: 1px solid var(--border); border-radius: var(--control-radius); padding: 8px; }
+  .profile-form button { justify-self: start; }
+  .profile-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .profile-wishlist { margin-top: 14px; }
+  .wish-list { list-style: none; margin: 10px 0 0; padding: 0; }
+  .wish-row {
+    display: grid; grid-template-columns: clamp(64px, 15vw, 122px) minmax(0, 1fr) auto;
+    align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--border);
+  }
+  .wish-row img { width: 100%; aspect-ratio: 1.7; object-fit: cover; border: 1px solid var(--border); border-radius: var(--control-radius); background: var(--surface); }
+  .wish-row strong { display: block; overflow-wrap: anywhere; }
+  .wish-row small { display: block; color: var(--muted); margin-top: 2px; }
+  .art-controls { display: grid; gap: 8px; }
+  .art-control {
+    display: flex; align-items: center; gap: 10px; text-align: left; padding: 7px 9px; width: 100%;
+  }
+  .art-control img { width: 46px; height: 38px; object-fit: cover; border-radius: 4px; }
+  .art-control small { display: block; color: var(--muted); }
+  .art-dialog {
+    width: min(740px, calc(100% - 24px)); max-height: calc(100% - 36px); padding: clamp(12px, 3vw, 20px);
+    border: 1px solid var(--outline); border-radius: var(--radius);
+    background: var(--panel); color: var(--strong);
+  }
+  .art-dialog::backdrop { background: #000b; }
+  .art-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .art-dialog-head h2 { font-size: clamp(1.05rem, 4vw, 1.4rem); }
+  .art-dialog .profile-form { margin-bottom: 10px; }
+  .art-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 8px; }
+  .art-options[data-kind="banner"] { grid-template-columns: repeat(auto-fill, minmax(min(100%, 225px), 1fr)); }
+  .art-option { display: grid; align-content: start; gap: 4px; padding: 5px; text-align: left; }
+  .art-option img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; object-position: center 26%; border-radius: 4px; background: var(--surface); }
+  .art-options[data-kind="banner"] .art-option img { aspect-ratio: 2.6; object-position: center 30%; }
+  .art-option span { padding: 3px; overflow-wrap: anywhere; }
+  .art-option[aria-pressed="true"] { border-color: var(--accent); }
+  .art-option:disabled { opacity: .64; cursor: default; }
+  .profile-hero { position: relative; isolation: isolate; overflow: hidden; }
+  .profile-banner {
+    position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; object-position: center 30%;
+  }
+  .profile-hero:has(.profile-banner:not([hidden])) { background: var(--panel); min-height: 220px; display: grid; align-content: end; }
+  .profile-hero:has(.profile-banner:not([hidden]))::before {
+    content: ""; position: absolute; z-index: -1; inset: 0;
+    background: linear-gradient(90deg, #0d0d0de8, #0d0d0d15 94%), linear-gradient(0deg, #0d0d0def, transparent 85%);
+  }
+  .profile-heading { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .profile-view-link { margin: 0 0 10px calc(clamp(52px, 9vw, 84px) + 14px); font-size: .875rem; }
+  .profile-heading h1 { overflow-wrap: anywhere; margin-bottom: 0; font-size: clamp(1.8rem, 5vw, 3.8rem); }
+  .profile-heading p { margin-top: 6px; }
+  .profile-avatar { width: clamp(52px, 9vw, 84px); aspect-ratio: 1; object-fit: cover; object-position: center 26%; flex: none; border: 2px solid var(--accent); border-radius: var(--radius); }
+  .profile-form select {
+    display: block; width: 100%; margin-top: 4px; padding: 8px; border: 1px solid var(--border);
+    border-radius: var(--control-radius); background: var(--surface); color: var(--strong); font: inherit; font-size: 16px;
+  }
+  .friend-list { list-style: none; padding: 0; margin: 10px 0 0; }
+  .friend-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--border); }
+  .friend-list span { color: var(--muted); font-size: .8125rem; }
+  @media (max-width: 730px) { .profile-grid { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 390px) { .skin-grid { grid-template-columns: minmax(0, 1fr); } }
   .detail { min-width: 0; }
   .file-path { overflow-wrap: anywhere; }
   .detail-inner { padding: clamp(20px, 4vw, 38px); }
@@ -522,6 +606,7 @@
       <a href="#draft" id="draft-link">Champ Select</a>
       <a href="#champions" id="champions-link">Champions</a>
       <a href="#account" id="account-link">Account</a>
+      <a href="#profile" id="profile-link">Profile</a>
     </nav>
     <span id="patch-label"></span>
   </header>
@@ -695,6 +780,31 @@
           <p id="note-text"></p>
           <div class="guide-list" id="guide-list"></div>
         </article>
+        <details class="champion-reference" id="champion-tricks">
+          <summary>Tips &amp; Tricks</summary>
+          <div class="champion-reference-body">
+            <p id="champion-tricks-status" role="status" hidden></p>
+            <button type="button" class="filter reference-retry" id="champion-tricks-retry" hidden>Retry</button>
+            <div id="champion-tricks-content"></div>
+          </div>
+        </details>
+        <details class="champion-reference" id="champion-reference">
+          <summary>Abilities &amp; base stats</summary>
+          <div class="champion-reference-body">
+            <p id="champion-reference-status" role="status" hidden></p>
+            <button type="button" class="filter reference-retry" id="champion-reference-retry" hidden>Retry</button>
+            <div id="champion-reference-content"></div>
+          </div>
+        </details>
+        <details class="champion-reference" id="champion-skins">
+          <summary>Skins</summary>
+          <div class="champion-reference-body">
+            <p id="champion-skins-status" role="status"></p>
+            <a id="champion-skins-profile" href="#profile" hidden>Set up your profile</a>
+            <button type="button" class="filter reference-retry" id="champion-skins-retry" hidden>Retry</button>
+            <div class="skin-grid" id="champion-skins-list"></div>
+          </div>
+        </details>
         <div class="detail-footer">
           <button type="button" class="filter" id="watchlist-toggle" aria-pressed="false">Watchlist</button>
           <span id="watchlist-status" role="status" hidden></span>
@@ -755,6 +865,65 @@
     </div>
   </section>
 
+  <section class="app-view" id="profile-view" aria-labelledby="profile-title" hidden>
+    <header class="hero hero-copy profile-hero">
+      <img class="profile-banner" id="profile-banner" alt="" hidden>
+      <div class="profile-view-link" id="profile-view-link" hidden></div>
+      <div class="profile-heading">
+        <img class="profile-avatar" id="profile-avatar" alt="" hidden>
+        <div><h1 id="profile-title">Profile</h1><p id="profile-identity" hidden></p></div>
+      </div>
+      <div class="profile-actions" id="profile-actions"></div>
+    </header>
+    <p class="live-meta" id="profile-status" role="status"></p>
+    <div class="profile-grid" id="profile-owner" hidden>
+      <section class="data-panel" aria-labelledby="profile-settings-title">
+        <header class="bar"><h2 id="profile-settings-title">Edit profile</h2></header>
+        <div class="data-inner">
+          <form class="profile-form" id="profile-edit">
+            <label class="data-subtitle">Display name <input id="profile-name-input" maxlength="32" required></label>
+            <label class="data-subtitle">Riot ID for gifting <input id="profile-riot-input" maxlength="64" placeholder="GameName#TAG" autocomplete="off" spellcheck="false"></label>
+            <div class="art-controls">
+              <button class="filter art-control" id="profile-avatar-pick" type="button" aria-haspopup="dialog"><img alt="" hidden><span>Change profile picture<small></small></span></button>
+              <button class="filter art-control" id="profile-banner-pick" type="button" aria-haspopup="dialog"><img alt="" hidden><span>Change banner<small></small></span></button>
+            </div>
+            <button class="filter" type="submit">Save profile</button>
+          </form>
+          <p class="account-help">Accepted friends can see your wishlist and the Riot ID you choose to share.</p>
+        </div>
+      </section>
+      <section class="data-panel" aria-labelledby="profile-friends-title">
+        <header class="bar"><h2 id="profile-friends-title">Friends</h2></header>
+        <div class="data-inner">
+          <form class="profile-form" id="profile-find">
+            <label class="data-subtitle">Profile link or code <input id="profile-find-input" maxlength="300" required></label>
+            <button class="filter" type="submit">Open profile</button>
+          </form>
+          <ul class="friend-list" id="profile-friends"></ul>
+        </div>
+      </section>
+    </div>
+    <section class="data-panel profile-wishlist" id="profile-wishlist" aria-labelledby="profile-wishlist-title" hidden>
+      <header class="bar"><h2 id="profile-wishlist-title">Skin wishlist</h2></header>
+      <div class="data-inner">
+        <p id="profile-wishlist-note"></p>
+        <ul class="wish-list" id="profile-wishlist-list"></ul>
+      </div>
+    </section>
+  </section>
+
+  <dialog class="art-dialog" id="profile-art-dialog" aria-labelledby="profile-art-title">
+    <div class="art-dialog-head">
+      <h2 id="profile-art-title">Choose artwork</h2>
+      <form method="dialog"><button class="filter" type="submit">Close</button></form>
+    </div>
+    <div class="profile-form">
+      <label class="data-subtitle">Champion <select id="profile-art-champion"></select></label>
+    </div>
+    <p id="profile-art-status" class="account-help" role="status"></p>
+    <div class="art-options" id="profile-art-options"></div>
+  </dialog>
+
   <footer class="status">
     <span class="keyboard-hint" id="catalogue-hint" hidden>/ search &nbsp;·&nbsp; ↑ ↓ browse &nbsp;·&nbsp; Enter open</span>
     <a href="https://www.leagueoflegends.com/en-au/news/game-updates/league-of-legends-patch-26-23-notes/" id="patch-notes">Riot patch notes ↗</a>
@@ -803,6 +972,76 @@
   const watchlistFilter = element("watchlist-filter");
   const watchlistToggle = element("watchlist-toggle");
   let onlyWatchlist = false;
+  const championReference = element("champion-reference");
+  const championSkins = element("champion-skins");
+  const championTricks = element("champion-tricks");
+  const championTricksById = {
+    ambessa: ["Buffer a move command during E. The dash triggers a second sweep at your destination, so you can hit once near the edge of the first sweep and again where you land."],
+    anivia: ["Let Q travel through the target before detonating it. The orb can hit on the way through and again with its explosion."],
+    ashe: ["Aim E through the enemy jungle toward a far wall or lane. The bird scouts along its flight path, so one cast can check several camps and brushes."],
+    "aurelion-sol": ["Cast E on a low-health wave just before the minions die to pick up Stardust. During W, you can also hold Q past its usual channel limit."],
+    aurora: ["Move sideways after Q's first hit, then recast. The curses return to your new position, so you can change which enemies the return paths cross."],
+    bard: ["R works on turrets as well as champions. You can freeze a turret before a dive or save an allied one from taking damage. A Magical Journey tunnel also works for enemies, so check who might follow."],
+    belveth: ["R targets Void coral. Coral left by a Void epic monster grants the upgraded true form, letting you turn dying nearby lane minions into Void Remora."],
+    blitzcrank: ["Save R for after a large shield appears. Its active strips nearby enemy shields before applying its damage and silence."],
+    brand: ["Light a nearby minion with W, then cast E on it. E spreads farther from an ablaze target, letting you tag a champion without targeting them directly."],
+    briar: ["Keep E available when you use W near a turret. Starting the scream ends your frenzy, and charging it near a wall sets up the knockback into terrain."],
+    ekko: ["Watch the R shadow while retreating. If an enemy crosses its position, you can blink back onto them instead of using the rewind purely to escape."],
+    fiddlesticks: ["Channel R from a brush or behind a wall the enemy can't see into. The opening damage can trigger your fear when the target hasn't seen you."],
+    kalista: ["Issue a movement command during Q's windup to hop as the spear leaves. You can change your position without waiting for a basic attack."],
+    lillia: ["Roll E down a long, open lane. It keeps rolling until it hits a wall or an enemy, and a champion tagged at long range is still eligible for your R."],
+    locke: ["W spends your own health, then refunds some of the damage you took during its window. Keep the delayed heal in mind before committing to a trade."],
+    nilah: ["Touch an ally while W is active to pass the dodge effect to them. You can use your defensive button to help a teammate through an attack-heavy fight."],
+    poppy: ["Use R to knock the enemy jungler away from a neutral objective. W separately stops dashes, so you can hold it to deny a dash back toward the pit."],
+    qiyana: ["Aim R at terrain beside the fight. The shockwave detonates along terrain it hits, so the stun can reach opponents farther along the wall."],
+    rell: ["Hold Q until the shield goes up when you have the choice. It breaks shields on units in the line and stuns them in the same cast."],
+    "renata-glasc": ["Put W on an ally before they go down. The takedown that saves them can happen during the delayed-death window, so they can still turn the fight."],
+    ryze: ["Against someone you need to pin, E then W changes the normal slow into a root. You can also charge two runes with basic spells before Q to get a speed burst."],
+    samira: ["You can dash through enemy structures with E. Cast Q during the dash and the strike hits along your path when the dash ends."],
+    senna: ["Aim Q through a target lined up between you and an ally or enemy. The beam passes through that first target, so one cast can heal a teammate and damage a foe."],
+    seraphine: ["Cast R through a teammate in front of you. The beam extends each time it hits a champion, including allies, so it can reach enemies outside its starting range."],
+    sett: ["For an E stun, line up the enemy on one side of Sett and an opposing minion on the other. The second target doesn't have to be a champion."],
+    shaco: ["Let your R clone die next to the enemy you want to disrupt. Its death drops three mini boxes, so where it dies matters as much as what it attacks."],
+    taliyah: ["Lay E before nudging someone with W. A forced shove through the stones can trigger them just like an enemy dash."],
+    teemo: ["Throw a mushroom onto another mushroom to bounce it farther. You can also go invisible while moving inside brush, so repositioning there needn't reveal you."],
+    thresh: ["After landing Q, throw W toward an ally before you take the second Q. They can click the lantern to follow your dash to the hooked target."],
+    vex: ["Save a fear-ready W for a diver. It triggers around you, so you can interrupt their dash without lining up a projectile."],
+    viego: ["When you possess an enemy, you get their basic abilities while retaining Heartbreaker. Spend their useful cooldowns before using R to leave the body."],
+    volibear: ["Press R to land near an enemy turret and briefly disable it. You can also cast E where you're about to land so the lightning shields you on arrival."],
+    yone: ["Keep track of the spot you left with E. Enemies can wait for you there, and the return gives you a way out if you start the trade from a safe spot."],
+    yunara: ["R changes E from a movement-speed boost into a dash and turns W into a laser. Save the upgraded versions for a fight where you can use the extra reach."],
+    yuumi: ["Curve Q on its way to a target. A flight time of at least 1.35 seconds makes the hit stronger, so the shortest path isn't always the most useful."],
+    zaahen: ["Q has two empowered attacks. Use the first for its heal and hold the recast briefly if you need the second hit's knock-up to interrupt something."],
+    zeri: ["Fire W through terrain to turn the narrow pulse into a wide laser. The same wall can give you a long escape if you reach it with E."],
+    ziggs: ["Place W on the opposite side from where you want to go, then detonate it. The blast knocks Ziggs away without hurting him, so your siege tool doubles as an escape."],
+    zoe: ["Send Q away from the target first, then redirect it as you R forward. The first cast builds travel distance and the portal lets you extend the final shot."],
+  };
+  let socialState;
+  let socialRequest;
+  let profileVersion = 0;
+  const profileArt = new Map();
+  const profileArtNames = new Map();
+  const profileArtSelection = { avatar: "Ashe", banner: "Ashe" };
+  let artPickerKind = "avatar";
+  let artPickerRequest = 0;
+  const championReferenceRequests = new Map();
+  let referenceChampionId;
+  let referenceRequest = 0;
+  championReference.addEventListener("toggle", () => {
+    if (championReference.open) updateChampionReference();
+  });
+  championTricks.addEventListener("toggle", () => {
+    if (championTricks.open) updateChampionReference();
+  });
+  element("champion-reference-retry").addEventListener("click", () => updateChampionReference(true));
+  element("champion-tricks-retry").addEventListener("click", () => updateChampionReference(true));
+  championSkins.addEventListener("toggle", () => {
+    if (championSkins.open) {
+      updateChampionReference();
+      updateSkinWishlist();
+    }
+  });
+  element("champion-skins-retry").addEventListener("click", () => updateChampionReference(true));
 
   function button(label, className) {
     const node = document.createElement("button");
@@ -939,6 +1178,7 @@
   function renderChampion() {
     element("empty").hidden = Boolean(activeChampion);
     element("record").hidden = !activeChampion;
+    updateChampionReference();
     if (!activeChampion) {
       element("file-path").textContent = "No file selected";
       element("empty").textContent = onlyWatchlist && !watchlist.size
@@ -973,6 +1213,201 @@
       return choice;
     }));
     renderNote();
+  }
+
+  function championReferenceSource(champion) {
+    const match = champion.portrait.match(/^https:\/\/ddragon\.leagueoflegends\.com\/cdn\/(\d+\.\d+\.\d+)\/img\/champion\/([\w]+)\.png$/);
+    if (!match) throw new Error("No official reference is available for this champion.");
+    const [, version, key] = match;
+    const base = "https://ddragon.leagueoflegends.com/cdn/" + version;
+    return { base, version, key, url: base + "/data/en_US/champion/" + key + ".json" };
+  }
+
+  function readChampionReference(source) {
+    if (!championReferenceRequests.has(source.url)) {
+      const pending = fetch(source.url, { signal: AbortSignal.timeout(8000) }).then(async (response) => {
+        if (!response.ok) throw new Error("Couldn’t load Riot’s champion data.");
+        const { data } = await response.json();
+        const record = data?.[source.key];
+        if (!record?.stats || !Array.isArray(record.spells)) throw new Error("Riot’s champion data is incomplete.");
+        return record;
+      }).catch((error) => {
+        championReferenceRequests.delete(source.url);
+        throw error;
+      });
+      championReferenceRequests.set(source.url, pending);
+    }
+    return championReferenceRequests.get(source.url);
+  }
+
+  async function updateChampionReference(force = false) {
+    const champion = activeChampion;
+    if (!force && referenceChampionId === champion?.id) return;
+    const status = element("champion-reference-status");
+    const retry = element("champion-reference-retry");
+    const skinRetry = element("champion-skins-retry");
+    const skinStatus = element("champion-skins-status");
+    const tricksStatus = element("champion-tricks-status");
+    const tricksRetry = element("champion-tricks-retry");
+    const tricksContent = element("champion-tricks-content");
+    const content = element("champion-reference-content");
+    const ticket = ++referenceRequest;
+    referenceChampionId = undefined;
+    retry.hidden = true;
+    skinRetry.hidden = true;
+    tricksRetry.hidden = true;
+    tricksStatus.hidden = true;
+    tricksContent.replaceChildren();
+    skinStatus.textContent = "";
+    element("champion-skins-list").replaceChildren();
+    status.hidden = true;
+    content.replaceChildren();
+    if (!champion || (!championReference.open && !championSkins.open && !championTricks.open)) return;
+    referenceChampionId = champion.id;
+    status.hidden = false;
+    status.textContent = "Loading official champion data…";
+    tricksStatus.hidden = false;
+    tricksStatus.textContent = "Loading champion tips…";
+    skinStatus.textContent = "Loading skins…";
+    renderChampionTricks(champion);
+    try {
+      const source = championReferenceSource(champion);
+      const record = await readChampionReference(source);
+      if (ticket !== referenceRequest) return;
+      renderChampionTricks(champion, record, source);
+      renderChampionReference(record, source);
+      renderChampionSkins(record, source);
+      status.hidden = true;
+      tricksStatus.hidden = true;
+    } catch {
+      if (ticket !== referenceRequest) return;
+      status.textContent = "Official data is unavailable for this champion. You can still read the role notes.";
+      retry.hidden = false;
+      skinStatus.textContent = "Riot’s skin catalogue is unavailable for this champion.";
+      skinRetry.hidden = false;
+      tricksStatus.textContent = "Riot’s tips are temporarily unavailable.";
+      tricksRetry.hidden = false;
+    }
+  }
+
+  function championPlainText(description) {
+    const text = document.createElement("template");
+    text.innerHTML = (description ?? "").replace(/<br\s*\/?>/gi, "\n");
+    return text.content.textContent.trim();
+  }
+
+  function renderChampionTricks(champion, record, source) {
+    const content = element("champion-tricks-content");
+    content.replaceChildren();
+    const addGroup = (title, tips) => {
+      if (!tips.length) return;
+      const heading = document.createElement("h3");
+      heading.textContent = title;
+      const list = document.createElement("ul");
+      list.className = "champion-trick-list";
+      for (const tip of tips) {
+        const row = document.createElement("li");
+        row.textContent = championPlainText(tip);
+        list.append(row);
+      }
+      content.append(heading, list);
+    };
+    addGroup("Try this", championTricksById[champion.id] ?? []);
+    if (!record) return;
+    const ally = (record.allytips ?? []).filter(Boolean);
+    const enemy = (record.enemytips ?? []).filter(Boolean);
+    addGroup("Playing as " + champion.name, ally);
+    addGroup("Playing against " + champion.name, enemy);
+    if (!ally.length && !enemy.length && !championTricksById[champion.id]) {
+      const ability = [record.passive, ...record.spells].find((entry) => entry?.description);
+      if (ability) addGroup(ability.name, [ability.description]);
+    }
+    const credit = document.createElement("p");
+    credit.className = "champion-reference-meta";
+    const link = document.createElement("a");
+    link.href = source.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Riot Data Dragon " + source.version;
+    credit.append(link);
+    content.append(credit);
+  }
+
+  function renderChampionReference(record, source) {
+    const meta = document.createElement("p");
+    meta.className = "champion-reference-meta";
+    const link = document.createElement("a");
+    link.href = source.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Riot Data Dragon " + source.version;
+    meta.append([record.title, ...(record.tags ?? []), record.partype].filter(Boolean).join(" · "), " · ", link);
+
+    const abilityHeading = document.createElement("h3");
+    abilityHeading.textContent = "Abilities";
+    const abilities = document.createElement("ul");
+    abilities.className = "champion-abilities";
+    const rankValues = (list) => Array.isArray(list) && list.length &&
+      list.every((value) => Number.isFinite(value) && value >= 0) && list.some((value) => value > 0)
+      ? [...new Set(list)].length === 1 ? String(list[0]) : list.join(" / ") : "";
+    const spellSlots = ["Q", "W", "E", "R"];
+    const entries = [[record.passive, "Passive"], ...record.spells.slice(0, 4).map((spell, index) => [spell, spellSlots[index]])];
+    for (const [ability, slot] of entries) {
+      if (!ability?.name) continue;
+      const row = document.createElement("li");
+      row.className = "champion-ability";
+      const art = document.createElement("span");
+      if (/^[\w.-]+\.png$/.test(ability.image?.full ?? "")) {
+        const image = document.createElement("img");
+        image.alt = "";
+        image.loading = "lazy";
+        image.src = source.base + "/img/" + (slot === "Passive" ? "passive" : "spell") + "/" + ability.image.full;
+        art.append(image);
+      }
+      const copy = document.createElement("div");
+      const title = document.createElement("h4");
+      title.textContent = slot + " · " + ability.name;
+      const description = document.createElement("p");
+      description.textContent = championPlainText(ability.description);
+      copy.append(title, description);
+      const cooldown = rankValues(ability.cooldown);
+      const cost = rankValues(ability.cost);
+      const range = Array.isArray(ability.range) && ability.range.every((value) => value <= 20000) ? rankValues(ability.range) : "";
+      const values = [
+        cooldown && "Cooldown " + cooldown + "s",
+        cost && "Base cost " + cost,
+        range && "Listed range " + range,
+      ].filter(Boolean);
+      if (values.length) {
+        const numbers = document.createElement("p");
+        numbers.className = "ability-values";
+        numbers.textContent = values.join(" · ");
+        copy.append(numbers);
+      }
+      row.append(art, copy);
+      abilities.append(row);
+    }
+
+    const statsHeading = document.createElement("h3");
+    statsHeading.textContent = "Base stats";
+    const statsTable = document.createElement("div");
+    statsTable.className = "data-table-wrap";
+    statsTable.id = "champion-reference-stats";
+    element("champion-reference-content").replaceChildren(meta, abilityHeading, abilities, statsHeading, statsTable);
+    const stats = [
+      ["Health", "hp", "hpperlevel"], ["Health regen", "hpregen", "hpregenperlevel"],
+      ["Resource", "mp", "mpperlevel"], ["Resource regen", "mpregen", "mpregenperlevel"],
+      ["Attack damage", "attackdamage", "attackdamageperlevel"],
+      ["Attack speed", "attackspeed", "attackspeedperlevel", "%"],
+      ["Armor", "armor", "armorperlevel"], ["Magic resist", "spellblock", "spellblockperlevel"],
+      ["Move speed", "movespeed"], ["Attack range", "attackrange"],
+    ];
+    displayTable(statsTable.id, ["Stat", "Level 1", "Growth stat"], stats.filter(([, base, growth]) =>
+      Number.isFinite(record.stats[base]) && (record.stats[base] !== 0 || record.stats[growth] > 0))
+      .map(([label, base, growth, unit = ""]) => [
+        label, number.format(record.stats[base]),
+        Number.isFinite(record.stats[growth]) ? "+" + number.format(record.stats[growth]) + unit : "—",
+      ]));
   }
 
   function renderNote() {
@@ -1948,6 +2383,389 @@
     });
   }
 
+  async function socialApi({ code, action, ...fields } = {}) {
+    const query = code && !action ? "?" + new URLSearchParams({ profile: code }) : "";
+    const response = await fetch("/api/social" + query, action ? {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, code, ...fields }),
+    } : { cache: "no-store" });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data) throw new Error(data?.error ?? "Couldn’t connect to Rift Lab profiles.");
+    return data;
+  }
+
+  async function ownSocialProfile(force = false) {
+    if (!force && socialState) return socialState;
+    if (!force && socialRequest) return socialRequest;
+    const pending = socialApi().then((data) => {
+      if (socialRequest === pending) socialState = data;
+      return data;
+    }).finally(() => {
+      if (socialRequest === pending) socialRequest = undefined;
+    });
+    socialRequest = pending;
+    return pending;
+  }
+
+  function skinCard(skin, action) {
+    const card = document.createElement("article");
+    card.className = "skin-card";
+    if (/^[A-Za-z0-9_]+$/.test(skin.champion) && Number.isSafeInteger(skin.number)) {
+      const image = document.createElement("img");
+      image.alt = "";
+      image.loading = "lazy";
+      image.src = "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/" + skin.champion + "_" + skin.number + ".jpg";
+      image.addEventListener("error", () => image.remove(), { once: true });
+      card.append(image);
+    }
+    const inner = document.createElement("div");
+    inner.className = "skin-card-inner";
+    const name = document.createElement("h4");
+    name.textContent = skin.name;
+    inner.append(name);
+    if (action) inner.append(action);
+    card.append(inner);
+    return card;
+  }
+
+  function updateSkinButtons() {
+    const target = element("champion-skins-list");
+    for (const option of target.querySelectorAll("button[data-skin]")) {
+      const saved = socialState?.wishlist.some((skin) => skin.champion === option.dataset.champion && skin.number === Number(option.dataset.skin));
+      option.textContent = saved ? "Saved to wishlist" : "Add to wishlist";
+      option.setAttribute("aria-pressed", String(Boolean(saved)));
+      option.disabled = !socialState?.profile || option.hasAttribute("data-pending");
+    }
+    element("champion-skins-profile").hidden = !socialState || Boolean(socialState.profile);
+  }
+
+  async function updateSkinWishlist() {
+    if (!statsApi) return;
+    try {
+      await ownSocialProfile();
+      updateSkinButtons();
+    } catch (error) {
+      if (element("champion-skins-list").childElementCount) element("champion-skins-status").textContent = error.message;
+    }
+  }
+
+  function renderChampionSkins(record, source) {
+    const target = element("champion-skins-list");
+    const status = element("champion-skins-status");
+    const skins = (record.skins ?? []).filter((skin) => skin.num > 0 && !Object.hasOwn(skin, "parentSkin"));
+    target.replaceChildren(...skins.map((skin) => {
+      const command = button("Add to wishlist", "filter");
+      command.dataset.skin = skin.num;
+      command.dataset.champion = source.key;
+      command.addEventListener("click", async () => {
+        const removing = command.getAttribute("aria-pressed") === "true";
+        command.dataset.pending = "";
+        command.disabled = true;
+        status.textContent = removing ? "Removing skin…" : "Saving skin…";
+        try {
+          const data = await socialApi({ action: removing ? "wish-remove" : "wish-add",
+            champion: source.key, number: skin.num, version: source.version });
+          if (socialState) {
+            socialState.wishlist = socialState.wishlist.filter((item) => item.champion !== source.key || item.number !== skin.num);
+            if (data.skin) socialState.wishlist.push(data.skin);
+          }
+          if (command.isConnected) status.textContent = removing ? "Skin removed from your wishlist." : "Skin added to your wishlist.";
+        } catch (error) {
+          if (command.isConnected) status.textContent = error.message;
+        } finally {
+          delete command.dataset.pending;
+          updateSkinButtons();
+        }
+      });
+      return skinCard({ champion: source.key, number: skin.num, name: skin.name }, command);
+    }));
+    status.textContent = skins.length ? "" : "No alternate skins are listed for this champion.";
+    updateSkinButtons();
+    if (championSkins.open) updateSkinWishlist();
+  }
+
+  function renderProfileWishlist(list, own) {
+    const note = element("profile-wishlist-note");
+    note.textContent = list === null ? "Add this player as a friend to see their wishlist."
+      : list.length ? "Check the League client for gift availability."
+      : own ? "Add skins from the Champions tab." : "No skins on this wishlist yet.";
+    element("profile-wishlist-list").hidden = !list?.length;
+    element("profile-wishlist-list").replaceChildren(...(list ?? []).map((skin) => {
+      const row = document.createElement("li");
+      row.className = "wish-row";
+      const image = document.createElement("img");
+      image.alt = "";
+      image.loading = "lazy";
+      image.src = splashArt(skin.champion, skin.number);
+      const label = document.createElement("div");
+      const name = document.createElement("strong");
+      name.textContent = skin.name;
+      const champion = document.createElement("small");
+      champion.textContent = profileArt.get(skin.champion)?.name ?? "";
+      label.append(name, champion);
+      row.append(image, label);
+      const remove = own ? button("Remove", "filter") : null;
+      remove?.addEventListener("click", async () => {
+        remove.disabled = true;
+        try {
+          await socialApi({ action: "wish-remove", champion: skin.champion, number: skin.number });
+          if (location.hash === "#profile") loadProfile();
+        } catch (error) {
+          element("profile-status").textContent = error.message;
+          remove.disabled = false;
+        }
+      });
+      if (remove) {
+        remove.setAttribute("aria-label", "Remove " + skin.name);
+        row.append(remove);
+      }
+      return row;
+    }));
+  }
+
+  function profileAction(label, action, code) {
+    const control = button(label, "filter");
+    control.addEventListener("click", async () => {
+      control.disabled = true;
+      const route = location.hash;
+      try {
+        await socialApi({ action, code });
+        if (location.hash === route) loadProfile(code);
+      } catch (error) {
+        if (location.hash === route) element("profile-status").textContent = error.message;
+        control.disabled = false;
+      }
+    });
+    return control;
+  }
+
+  function profileLink(code, label) {
+    const link = document.createElement("a");
+    link.href = code ? "#profile/" + code : "#profile";
+    link.textContent = label;
+    return link;
+  }
+
+  function splashArt(champion, number) {
+    return "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/" + champion + "_" + number + ".jpg";
+  }
+
+  function profileArtwork(value, kind) {
+    const match = value?.match(/^([A-Za-z0-9_]+)(?::([1-9][0-9]{0,3}))?$/);
+    const key = match && profileArt.has(match[1]) ? match[1] : "Ashe";
+    const number = match?.[1] === key && match[2] ? Number(match[2]) : 0;
+    const champion = profileArt.get(key);
+    const fallback = number ? splashArt(key, number) : kind === "avatar" ? champion.portrait : splashArt(key, 0);
+    const src = number && kind === "avatar"
+      ? "https://ddragon.leagueoflegends.com/cdn/img/champion/loading/" + key + "_" + number + ".jpg"
+      : fallback;
+    return { key, number, src, fallback, value: number ? key + ":" + number : key, version: championReferenceSource(champion).version,
+      name: number ? profileArtNames.get(key + ":" + number) ?? champion.name + " skin" : champion.name };
+  }
+
+  function setArtImage(image, art) {
+    image.onerror = () => {
+      if (image.src !== art.fallback) image.src = art.fallback;
+      else image.hidden = true;
+    };
+    image.src = art.src;
+    image.hidden = false;
+  }
+
+  function showProfileArt(avatarKey, bannerKey) {
+    const avatar = element("profile-avatar");
+    const banner = element("profile-banner");
+    if (!avatarKey || !bannerKey) {
+      avatar.hidden = banner.hidden = true;
+      return;
+    }
+    setArtImage(avatar, profileArtwork(avatarKey, "avatar"));
+    setArtImage(banner, profileArtwork(bannerKey, "banner"));
+  }
+
+  function updateArtworkControls() {
+    for (const kind of ["avatar", "banner"]) {
+      const control = element("profile-" + kind + "-pick");
+      const art = profileArtwork(profileArtSelection[kind], kind);
+      setArtImage(control.querySelector("img"), art);
+      control.querySelector("small").textContent = art.name;
+    }
+  }
+
+  async function renderArtworkPicker() {
+    const key = element("profile-art-champion").value;
+    const target = element("profile-art-options");
+    const status = element("profile-art-status");
+    const kind = artPickerKind;
+    const ticket = ++artPickerRequest;
+    const champion = profileArt.get(key);
+    const createOption = (value, title) => {
+      const art = profileArtwork(value, kind);
+      const option = button("", "filter art-option");
+      option.setAttribute("aria-pressed", String(profileArtSelection[kind] === value));
+      option.disabled = true;
+      const photo = document.createElement("img");
+      photo.alt = "";
+      photo.loading = "lazy";
+      photo.addEventListener("load", () => { option.disabled = false; }, { once: true });
+      photo.addEventListener("error", () => {
+        if (photo.src !== art.fallback) photo.src = art.fallback;
+        else option.remove();
+      });
+      photo.src = art.src;
+      const label = document.createElement("span");
+      label.textContent = title;
+      option.append(photo, label);
+      option.onclick = () => {
+        profileArtSelection[kind] = value;
+        updateArtworkControls();
+        showProfileArt(profileArtSelection.avatar, profileArtSelection.banner);
+        element("profile-art-dialog").close();
+      };
+      return option;
+    };
+    status.textContent = "Loading skin artwork…";
+    target.dataset.kind = kind;
+    target.replaceChildren(createOption(key, champion.name + " · Classic"));
+    try {
+      const record = await readChampionReference(championReferenceSource(champion));
+      if (ticket !== artPickerRequest) return;
+      const skins = (record.skins ?? []).filter((skin) => Number.isSafeInteger(skin.num) && skin.num > 0 && !Object.hasOwn(skin, "parentSkin"));
+      for (const skin of skins) profileArtNames.set(key + ":" + skin.num, skin.name);
+      target.append(...skins.map((skin) => createOption(key + ":" + skin.num, skin.name)));
+      status.textContent = "Select an image to preview it on your profile.";
+    } catch {
+      if (ticket === artPickerRequest) status.textContent = "Skin artwork is unavailable right now. You can still choose classic artwork.";
+    }
+  }
+
+  async function loadProfile(code) {
+    const ticket = ++profileVersion;
+    const status = element("profile-status");
+    const title = element("profile-title");
+    const identity = element("profile-identity");
+    const viewLink = element("profile-view-link");
+    const actions = element("profile-actions");
+    title.textContent = "Profile";
+    identity.hidden = true;
+    showProfileArt();
+    viewLink.hidden = true;
+    viewLink.replaceChildren();
+    actions.replaceChildren();
+    element("profile-owner").hidden = true;
+    element("profile-wishlist").hidden = true;
+    status.textContent = "Loading profile…";
+    try {
+      const data = code ? await socialApi({ code }) : await ownSocialProfile(true);
+      if (ticket !== profileVersion) return;
+      const own = !code || data.relationship === "self";
+      const profile = data.profile;
+      title.textContent = profile?.name ?? "Create your profile";
+      status.textContent = "";
+      if (own && code) {
+        actions.append(profileLink("", "Edit my profile"));
+      }
+      if (!code) {
+        element("profile-owner").hidden = false;
+        element("profile-name-input").value = profile?.name ?? "";
+        element("profile-riot-input").value = profile?.riotId ?? "";
+        profileArtSelection.avatar = profileArtwork(profile?.avatar, "avatar").value;
+        profileArtSelection.banner = profileArtwork(profile?.banner, "banner").value;
+        updateArtworkControls();
+        const labels = { friend: "Friend", incoming: "Incoming request", outgoing: "Request sent" };
+        element("profile-friends").replaceChildren(...data.friends.map((person) => {
+          const row = document.createElement("li");
+          const label = document.createElement("span");
+          label.textContent = labels[person.relationship] ?? "";
+          row.append(profileLink(person.code, person.name), label);
+          return row;
+        }));
+        if (!data.friends.length) {
+          const empty = document.createElement("li");
+          empty.textContent = "No friends or pending requests yet.";
+          element("profile-friends").append(empty);
+        }
+      }
+      if (!profile) return;
+      showProfileArt(profile.avatar, profile.banner);
+      if (profile.riotId) {
+        identity.textContent = profile.riotId;
+        identity.hidden = false;
+      }
+      if (own) {
+        if (!code) {
+          viewLink.append(profileLink(profile.code, "View public profile"));
+          viewLink.hidden = false;
+        }
+        const copy = button("Copy profile link", "filter");
+        copy.onclick = async () => {
+          const url = new URL(location.href);
+          url.hash = "#profile/" + profile.code;
+          try {
+            await navigator.clipboard.writeText(url.href);
+            status.textContent = "Profile link copied.";
+          } catch {
+            status.textContent = "Profile code: " + profile.code;
+          }
+        };
+        actions.append(copy);
+      } else {
+        if (data.relationship === "none") actions.append(profileAction("Send friend request", "friend-request", code));
+        if (data.relationship === "incoming") actions.append(profileAction("Accept request", "friend-accept", code));
+        const removeLabel = { incoming: "Decline request", outgoing: "Cancel request", friend: "Remove friend" }[data.relationship];
+        if (removeLabel) actions.append(profileAction(removeLabel, "friend-remove", code));
+      }
+      element("profile-wishlist").hidden = false;
+      renderProfileWishlist(data.wishlist, !code);
+    } catch (error) {
+      if (ticket === profileVersion) status.textContent = error.message;
+    }
+  }
+
+  function setupProfiles() {
+    const select = element("profile-art-champion");
+    const dialog = element("profile-art-dialog");
+    for (const champion of champions) {
+      const { key } = championReferenceSource(champion);
+      profileArt.set(key, champion);
+      select.append(new Option(champion.name, key));
+    }
+    for (const kind of ["avatar", "banner"]) {
+      element("profile-" + kind + "-pick").addEventListener("click", () => {
+        artPickerKind = kind;
+        element("profile-art-title").textContent = kind === "avatar" ? "Choose a profile picture" : "Choose a banner";
+        select.value = profileArtwork(profileArtSelection[kind], kind).key;
+        dialog.showModal();
+        renderArtworkPicker();
+      });
+    }
+    select.addEventListener("change", renderArtworkPicker);
+    dialog.addEventListener("close", () => { ++artPickerRequest; });
+    element("profile-edit").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const submit = event.currentTarget.querySelector("button");
+      const status = element("profile-status");
+      submit.disabled = true;
+      try {
+        const avatar = profileArtwork(profileArtSelection.avatar, "avatar");
+        const banner = profileArtwork(profileArtSelection.banner, "banner");
+        await socialApi({ action: "profile", name: element("profile-name-input").value, riotId: element("profile-riot-input").value,
+          avatar: avatar.value, avatarVersion: avatar.version, banner: banner.value, bannerVersion: banner.version });
+        if (location.hash === "#profile") loadProfile();
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        submit.disabled = false;
+      }
+    });
+    element("profile-find").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const input = element("profile-find-input").value.trim();
+      const code = input.match(/(?:^|#profile\/)([a-f0-9]{32})$/)?.[1];
+      if (code) location.hash = "#profile/" + code;
+      else element("profile-status").textContent = "Paste a Rift Lab profile link or code.";
+    });
+  }
+
   async function checkAccountSession() {
     const status = element("account-status");
     const email = element("account-email");
@@ -1986,7 +2804,12 @@
     const draftOpen = route === "draft";
     const liveOpen = route === "live";
     const accountOpen = route === "account";
-    element("home-view").hidden = browse || draftOpen || liveOpen || accountOpen;
+    const profileOpen = route === "profile";
+    element("home-view").hidden = browse || draftOpen || liveOpen || accountOpen || profileOpen;
+    element("profile-view").hidden = !profileOpen;
+    element("profile-link").setAttribute("aria-current", profileOpen ? "page" : "false");
+    if (profileOpen) loadProfile(championId);
+    else ++profileVersion;
     const account = element("account-view");
     const enteringAccount = accountOpen && account.hidden;
     account.hidden = !accountOpen;
@@ -2198,6 +3021,7 @@
   setupDashboard();
   setupLiveMatch();
   setupAccountLookup();
+  setupProfiles();
   setupDraft();
   window.addEventListener("hashchange", showView);
   showView();

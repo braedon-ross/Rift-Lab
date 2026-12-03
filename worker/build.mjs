@@ -1,8 +1,8 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 const root = new URL("../", import.meta.url);
-const [html, worker, manifest] = await Promise.all(
-  ["Rift-Lab.html", "worker/index.mjs", ".openai/hosting.json"]
+const [html, worker, manifest, social] = await Promise.all(
+  ["Rift-Lab.html", "worker/index.mjs", ".openai/hosting.json", "worker/social.mjs"]
     .map((path) => readFile(new URL(path, root), "utf8")),
 );
 const iconNames = ["icon-192.png", "icon-512.png"];
@@ -17,7 +17,7 @@ const appHtml = html.replace("</head>", [
 ].join("\n"));
 const entry = "const APP_HTML = " + JSON.stringify(appHtml) + ";\n" +
   "const APP_STYLES = " + JSON.stringify(html.match(/<style>([\s\S]*?)<\/style>/)[1]) + ";\n" +
-  "const APP_ICONS = " + JSON.stringify(icons) + ";\n" + worker;
+  "const APP_ICONS = " + JSON.stringify(icons) + ";\n" + social + "\n" + worker;
 
 await Promise.all(["dist/server/", "dist/.openai/"]
   .map((path) => mkdir(new URL(path, root), { recursive: true })));
