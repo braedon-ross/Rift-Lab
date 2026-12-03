@@ -381,12 +381,18 @@
   .status a { color: var(--muted); }
   .attribution { width: 100%; }
 
-  .duo-pickers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 620px; }
-  .duo-pickers select { display: block; width: 100%; padding: 8px; margin-top: 5px; color: var(--strong); background: var(--surface); border: 1px solid var(--outline); border-radius: var(--control-radius); font: inherit; font-size: 16px; }
-  .duo-result { margin-top: 18px; max-width: 780px; }
-  .duo-result .champion-cell { display: inline-flex; margin-right: 14px; }
-  .duo-result h3, .death-entry ul { margin-bottom: 4px; }
-  .duo-result p { margin-top: 4px; }
+  .duo-list { display: grid; gap: 8px; max-width: 780px; margin: 14px 0; padding: 0; list-style: none; }
+  .duo-tier-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .duo-tier-heading { margin: 8px 0; font-size: 1rem; }
+  .duo-tier-heading strong { display: inline-block; min-width: 4.2em; color: var(--accent); }
+  .duo-card { border: 1px solid var(--outline); border-radius: var(--radius); background: var(--panel); }
+  .duo-card summary { padding: 10px 12px; cursor: pointer; }
+  .duo-card summary:hover { background: var(--surface); }
+  .duo-card-label { display: inline-flex; align-items: center; gap: 8px; vertical-align: middle; margin-left: 5px; }
+  .duo-card-label .portrait { --portrait-size: 30px; }
+  .duo-card-body { padding: 4px 14px 12px; border-top: 1px solid var(--outline); }
+  .duo-card-body h3, .death-entry ul { margin-bottom: 4px; }
+  .duo-card-body p { margin-top: 4px; }
   .death-dialog { width: min(620px, calc(100% - 28px)); max-height: 85dvh; padding: 18px; color: var(--strong); background: var(--panel); border: 1px solid var(--outline); border-radius: var(--radius); }
   .death-dialog::backdrop { background: #000a; }
   .death-dialog form { float: right; margin-left: 12px; }
@@ -395,7 +401,6 @@
   .death-entry p { margin: 5px 0; }
   .death-entry button { margin-top: 6px; }
   .stats-match .filter { grid-column: 1 / -1; justify-self: start; }
-  .duo-result .filter { margin: 4px 6px 4px 0; }
 
   .app-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
   .app-nav a { text-decoration: none; color: var(--muted); border: 1px solid transparent; border-radius: var(--control-radius); padding: 5px 9px; }
@@ -660,11 +665,9 @@
 
   <section class="app-view dashboard" id="duo-view" aria-labelledby="duo-heading" hidden>
     <h1 id="duo-heading">Duo Combo Finder</h1>
-    <div class="duo-pickers">
-      <label class="data-subtitle">ADC <select id="duo-adc"></select></label>
-      <label class="data-subtitle">Support <select id="duo-support"></select></label>
-    </div>
-    <article class="note duo-result" id="duo-result" aria-live="polite"></article>
+    <p class="data-subtitle">Guide ratings reflect lane synergy and how reliably the pair can execute its plan. Ratings are based on written analysis.</p>
+    <p id="duo-scope" hidden><a href="#duo">View all pairs</a></p>
+    <ul class="duo-list" id="duo-list" aria-label="Known ADC and Support pairs"></ul>
   </section>
 
   <dialog class="death-dialog" id="death-dialog" aria-labelledby="death-heading">
@@ -1309,11 +1312,9 @@
     element("file-path").textContent = "> read ./champions/" + id + ".md";
     element("champion-name").textContent = name;
     const duoLink = element("champion-duo-link");
-    const canPlayAdc = duoRole(activeChampion, "ADC");
-    const canSupport = duoRole(activeChampion, "Support");
-    const role = canSupport && (activeRole === "Support" || !canPlayAdc) ? "support" : canPlayAdc ? "adc" : "";
-    duoLink.hidden = !role;
-    if (role) duoLink.href = "#duo/" + role + "/" + activeChampion.id;
+    const hasGuide = duoPairs.some((pair) => pair.ids.includes(id));
+    duoLink.hidden = !hasGuide;
+    if (hasGuide) duoLink.href = "#duo/champion/" + id;
     element("champion-portrait").replaceChildren(portrait(activeChampion, "eager"));
     element("reviewed").textContent = "Patch " + patch + " · Reviewed " + reviewed;
 
@@ -3071,130 +3072,190 @@
 
 
   const duoNotes = {
-    "jhin/bard": [
+    "jhin/bard": ["A",
       "Bard’s Q stun gives Jhin time to line up W and extend the lockdown from range.",
       "Bard looks for a Q through a minion or into a wall. Jhin holds W until the stun lands. If Bard opens with R, Jhin can place a trap under the target and aim W for the end of stasis.",
       "Before Bard roams, check that Jhin can collect the next wave without being dove."
     ],
-    "lucian/nami": [
+    "lucian/nami": ["S",
       "Nami’s E adds damage and a slow to Lucian’s burst, and her allied buffs help him get more value from his passive.",
       "Nami puts E on Lucian before he dashes in. Lucian weaves passive shots between abilities. Nami follows the slow with bubble when the target has fewer ways out.",
       "Wait for an opening before using the dash. It is your escape when the trade goes long."
     ],
-    "xayah/rakan": [
+    "xayah/rakan": ["S",
       "Rakan’s knockup buys Xayah time to lay feathers, and his longer shield dash to Xayah gives him a route back after engaging.",
       "Xayah puts feathers behind the target before Rakan goes in. Pull them through the target as the knockup ends to extend the catch.",
       "Check where the feathers actually are before committing. Rakan can shield and disengage if Xayah has a poor pull angle."
     ],
-    "samira/nautilus": [
+    "samira/nautilus": ["S",
       "Nautilus gives Samira reliable immobilises to follow, and his crowd control creates room for her to build Style.",
       "Nautilus opens when Samira is in range to follow. Samira mixes attacks and abilities while Nautilus holds a second control spell for the enemy’s escape.",
       "Track the enemy spells that can interrupt Samira’s ultimate. Forcing one out first can make the difference."
     ],
-    "caitlyn/lux": [
+    "caitlyn/lux": ["S",
       "Lux’s binding gives Caitlyn a reliable trap target. Together they can pressure the wave from range and punish enemies who step up for a last hit.",
       "Caitlyn saves a trap charge for Lux Q. Place it under the bound champion early enough to arm, then time your follow-up around the trap.",
       "A pushed lane leaves both of you exposed to ganks. Ward before leaning into turret pressure."
     ],
-    "lucian/braum": [
+    "lucian/braum": ["A",
       "Lucian’s double shots help stack Braum’s Concussive Blows quickly once Braum applies the first mark.",
       "Braum lands Q or an auto to mark the target. Lucian follows immediately and weaves attacks after casts. Keep a way to back out after the stun.",
       "Avoid dashing forward before the mark is applied unless you already have a clear opening."
     ],
-    "miss-fortune/leona": [
+    "miss-fortune/leona": ["A",
       "Leona can hold enemies in Bullet Time, and Miss Fortune can help trigger Sunlight during short trades.",
       "Leona calls her engage before going in. Miss Fortune lines up R from a safe angle once targets are held, while Leona saves follow-up control for an escape or interrupt.",
       "If an enemy can reach and interrupt Miss Fortune, control them first or change the angle."
     ],
-    "jinx/thresh": [
+    "jinx/thresh": ["A",
       "Thresh controls targets long enough for Jinx’s chompers to arm, and Lantern gives her an escape when she has to step up.",
       "Jinx drops chompers along the hooked target’s exit or where Thresh will Flay them. Thresh can hold Lantern for the counter-engage.",
       "Jinx should be close enough to follow before Thresh takes the second Q."
     ],
-    "kogmaw/lulu": [
+    "kogmaw/lulu": ["S",
       "Lulu’s attack speed, Pix and shields help Kog’Maw keep firing during his extended-range W window.",
       "Line up Lulu’s buffs with Kog’Maw W. When an assassin can reach Kog’Maw, keep Polymorph available to stop the dive.",
       "When W ends, give ground together and wait for the next window."
     ],
-    "ashe/zyra": [
+    "ashe/zyra": ["A",
       "Ashe’s slows make it easier for Zyra to land a root, and Zyra’s follow-up keeps targets near her plants.",
       "Ashe tags a target with Volley or Arrow. Zyra aims E through their retreat and adds plants where they can keep attacking.",
       "Both are vulnerable when caught from the side. Keep a ward on the route you can’t see before pushing."
     ],
-    "kaisa/leona": [
+    "kaisa/leona": ["A",
       "Leona’s immobilises add Plasma stacks for Kai’Sa and help her reach targets with short attack range.",
       "Engage when Kai’Sa can follow. If the target steps away from the wave, Kai’Sa can get more missiles onto them with an isolated Q.",
       "Avoid using Kai’Sa R into a group just because Leona marked one enemy. Check where you’ll land."
     ],
-    "ezreal/karma": [
+    "ezreal/karma": ["A",
       "Karma’s poke and shield help Ezreal trade from range and keep space while he lands Q.",
       "Use the shield’s move speed to find an angle around the wave. Throw poke from different angles and hold Ezreal E when the enemy has engage ready.",
       "Both need clear lines for poke. Work the wave together when opponents are hiding behind minions."
     ],
+
+    "kaisa/rell": ["S",
+      "Rell’s layered crowd control stacks Kai’Sa’s Plasma and gives her a target to follow into the fight.",
+      "Rell looks for targets Kai’Sa can reach immediately. Kai’Sa attacks through the lockdown and saves her dash to reposition when the fight spreads.",
+      "Hold the engage when a large enemy wave separates you or Kai’Sa is still too far back."
+    ],
+    "kalista/renata-glasc": ["A",
+      "Renata’s Bailout helps Kalista keep attacking through a close all-in. Kalista’s ultimate can pull Renata out of danger or set up her next play.",
+      "Use short trades to build a health lead. Save Bailout for when Kalista can still hit a low target, and call whether Fate’s Call is for peel or engage.",
+      "Bailout needs a takedown to save a dying ally. Check that someone is close enough to finish."
+    ],
+    "nilah/taric": ["A",
+      "Both want close fights. Nilah can move Taric’s linked stun into range, and Taric’s delayed invulnerability gives her extra time to fight inside a group.",
+      "Link Taric’s W to Nilah. Start the stun before she dashes in, and call the invulnerability early enough for it to land before the enemy burst.",
+      "Heavy poke can make the lane hard to enter. Play for safe farm until you have health and a clear engage angle."
+    ],
+    "draven/blitzcrank": ["A",
+      "Blitzcrank brings a target into Draven’s attack range, where early spinning axes can turn one catch into a kill and an Adoration cash-in.",
+      "Threaten from brush while Draven has axes ready. Pull a target away from their cover and save the knockup to stop their first attempt to flee.",
+      "Pulling a durable engage support into melee can hand them the fight they wanted."
+    ],
+    "caitlyn/morgana": ["A",
+      "Morgana’s long root gives Caitlyn time to arm a trap under a target, and Black Shield can cover Caitlyn against crowd control during a trade.",
+      "Work the wave to open a Q lane. Set the trap as soon as the root lands, then time Caitlyn’s follow-up around the trap and Headshot.",
+      "Pushing for plates leaves you exposed if the same opponent can approach from out of vision."
+    ],
+    "jhin/zyra": ["A",
+      "Zyra’s spell or plant damage can mark a target for Jhin W, and either champion can start a catch for the other to extend.",
+      "Play from different angles. If Zyra’s root hits, Jhin follows with W near its end. If Jhin opens, Zyra places seeds where the target will be stuck.",
+      "Keep a root or trap available when the enemy support can punish both of you stepping forward."
+    ],
+    "jinx/lulu": ["A",
+      "Lulu’s shields, attack speed and peel buy Jinx time to keep firing. A takedown can then give Jinx the speed she needs to take over the fight.",
+      "Buff Jinx when she has a safe target, keep Polymorph ready for a diver, and use chompers to block the route that diver wants.",
+      "Taking a trade with no escape and no nearby takedown can leave Jinx stuck in melee range."
+    ],
+    "twitch/yuumi": ["A",
+      "An attached Yuumi can back up Twitch when he opens from stealth, and her ultimate can slow enemies while he fires through a group.",
+      "Pick a reveal angle with room to kite. Yuumi saves her shield for the response and aims her ultimate along the route enemies will chase or retreat.",
+      "The duo is vulnerable to early engage. Give up a few last hits if stepping up would force a long fight before you are ready."
+    ],
+    "tristana/alistar": ["B",
+      "Alistar’s knockup gives Tristana time to stack Explosive Charge. His displacement can also push an isolated opponent closer to her.",
+      "Call the target before going in. Alistar starts the play, then Tristana commits once she can land enough attacks to finish the bomb.",
+      "Alistar should check his angle so Headbutt doesn’t send the target to safety."
+    ],
+    "varus/karma": ["B",
+      "Their ranged spells can pressure opponents who stand in predictable spots, and Karma’s shield gives Varus movement speed to line up a shot or back out.",
+      "Take separate angles around the wave. Karma slows the target first when possible so Varus can aim Q at a shorter escape path.",
+      "Avoid committing both ranged spells to poke when the opposing lane is about to engage."
+    ],
+    "vayne/lulu": ["B",
+      "Lulu helps Vayne survive long enough to land repeated Silver Bolts procs, then protects her when she moves closer to finish the fight.",
+      "Keep the wave manageable and look for long fights once Vayne has space to kite. Save Lulu’s control for the first enemy who gets onto her.",
+      "Long-range lanes can control the wave early. Give up pressure before taking trades you can’t extend."
+    ],
+    "sivir/karma": ["B",
+      "Sivir’s waveclear and Karma’s shields make it easier to push together and move first. Their speed boosts help teammates enter a fight together.",
+      "Coordinate one clean shove before rotating. Save a speed boost for the moment the team can act on it.",
+      "Clearing waves is easy. Forcing a kill against a healthy lane takes enemy mistakes or help."
+    ],
   };
 
-  function duoRole(champion, role) {
-    return !!champion.notes?.[role] || Object.keys(duoNotes).some((key) => key.split("/")[role === "ADC" ? 0 : 1] === champion.id);
+  const duoPairs = Object.entries(duoNotes).map(([key, [tier, ...notes]]) => ({ ids: key.split("/"), tier, notes }));
+  const duoTiers = {
+    S: "Reliable combos with a clear lane plan",
+    A: "Strong with coordinated timing",
+    B: "Good with the right matchup or setup",
+  };
+
+  function showDuo(scope, championId) {
+    const index = scope === "adc" ? 0 : scope === "support" ? 1 : null;
+    const pairs = championId ? duoPairs.filter(({ ids }) =>
+      index === null ? ids.includes(championId) : ids[index] === championId) : duoPairs;
+    const list = element("duo-list");
+    const scopeLink = element("duo-scope");
+    scopeLink.hidden = !championId;
+    if (!pairs.length) {
+      const empty = document.createElement("li");
+      empty.className = "data-empty";
+      empty.textContent = "No written pairs for this champion yet.";
+      list.replaceChildren(empty);
+      return;
+    }
+    list.replaceChildren();
+    for (const [tier, description] of Object.entries(duoTiers)) {
+      const ranked = pairs.filter((pair) => pair.tier === tier);
+      if (!ranked.length) continue;
+      const group = document.createElement("li");
+      const heading = document.createElement("h2");
+      heading.className = "duo-tier-heading";
+      const badge = document.createElement("strong");
+      badge.textContent = tier + " tier";
+      heading.append(badge, " " + description);
+      const groupList = document.createElement("ul");
+      groupList.className = "duo-tier-list";
+      groupList.append(...ranked.map(duoCard));
+      group.append(heading, groupList);
+      list.append(group);
+    }
   }
 
-  function showDuo(adcId, supportId) {
-    const result = element("duo-result");
-    const adc = championById.get(adcId);
-    const support = championById.get(supportId);
-    result.replaceChildren();
-    if (!adc || !support) {
-      const prompt = document.createElement("p");
-      prompt.textContent = "Choose an ADC and a support to see how they can play the lane.";
-      result.append(prompt);
-      const writtenPartners = Object.keys(duoNotes).map((key) => key.split("/"))
-        .filter(([a, b]) => a === adcId || b === supportId);
-      for (const [a, b] of writtenPartners) {
-        const partner = championById.get(adc ? b : a);
-        const control = button(partner.name, "filter");
-        control.addEventListener("click", () => {
-          element("duo-adc").value = a;
-          element("duo-support").value = b;
-          showDuo(a, b);
-        });
-        result.append(control);
-      }
-      return;
-    }
-    if (adcId === supportId) {
-      result.textContent = "Choose two different champions.";
-      return;
-    }
-    result.append(championCell(adc.name), championCell(support.name));
-    const notes = duoNotes[adcId + "/" + supportId];
-    function addNote(title, content) {
+  function duoCard({ ids, notes }) {
+    const [adc, support] = ids.map((id) => championById.get(id));
+    const row = document.createElement("li");
+    const card = document.createElement("details");
+    card.className = "duo-card";
+    const summary = document.createElement("summary");
+    const label = document.createElement("span");
+    label.className = "duo-card-label";
+    label.append(portrait(adc, "lazy"), portrait(support, "lazy"), adc.name + " + " + support.name);
+    summary.append(label);
+    const body = document.createElement("div");
+    body.className = "duo-card-body";
+    ["Why it works", "How to maximise it", "Watch out for"].forEach((title, position) => {
       const heading = document.createElement("h3");
       heading.textContent = title;
       const description = document.createElement("p");
-      description.textContent = content;
-      result.append(heading, description);
-    }
-    if (notes) {
-      ["Why it works", "How to maximise it", "Watch out for"].forEach((title, index) => addNote(title, notes[index]));
-    } else {
-      const heading = document.createElement("p");
-      heading.textContent = "Pair-specific guide coming later. Use these individual lane notes to plan your trades.";
-      result.append(heading);
-      addNote(adc.name + " · ADC", adc.notes?.ADC?.text ?? "See the champion catalogue for abilities and interactions.");
-      addNote(support.name + " · Support", support.notes?.Support?.text ?? "See the champion catalogue for abilities and interactions.");
-    }
-  }
-
-  function setupDuoFinder() {
-    for (const [id, role] of [["duo-adc", "ADC"], ["duo-support", "Support"]]) {
-      const input = element(id);
-      input.append(new Option("Choose " + role, ""));
-      for (const champion of champions.filter((entry) => duoRole(entry, role))) {
-        input.append(new Option(champion.name, champion.id));
-      }
-      input.addEventListener("change", () => showDuo(element("duo-adc").value, element("duo-support").value));
-    }
-    element("duo-adc").value = "jhin";
-    element("duo-support").value = "bard";
+      description.textContent = notes[position];
+      body.append(heading, description);
+    });
+    card.append(summary, body);
+    row.append(card);
+    return row;
   }
 
   let deathRequest;
@@ -3268,16 +3329,7 @@
     const duoOpen = route === "duo";
     element("duo-view").hidden = !duoOpen;
     element("duo-link").setAttribute("aria-current", duoOpen ? "page" : "false");
-    if (duoOpen) {
-      if (["adc", "support"].includes(championId)) {
-        const picker = element("duo-" + championId);
-        if ([...picker.options].some((option) => option.value === duoChampion)) {
-          picker.value = duoChampion;
-          element(championId === "adc" ? "duo-support" : "duo-adc").value = "";
-        }
-      }
-      showDuo(element("duo-adc").value, element("duo-support").value);
-    }
+    if (duoOpen) showDuo(championId, duoChampion);
     const browse = route === "champions";
     const draftOpen = route === "draft";
     const liveOpen = route === "live";
@@ -3494,7 +3546,6 @@
     field.append(streams);
   }
 
-  setupDuoFinder();
   element("death-dialog").addEventListener("close", () => deathRequest?.abort());
   setupAppearance();
   setupAsciiRain();
