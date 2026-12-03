@@ -16,16 +16,30 @@
     --strong: #efefef;
     --muted: #bdbdbd;
     --dim: #a0a0a0;
+    --selected: #343434;
+    --outline: #777777;
     --radius: 10px;
     --control-radius: 6px;
     --mono: "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  }
+  [data-theme="hextech"] {
+    --background: #101721; --panel: #162231; --surface: #1e3043; --border: #42566b;
+    --accent: #9ddcf8; --muted: #bacbd9; --selected: #263e54; --outline: #638cac;
+  }
+  [data-theme="void"] {
+    --background: #16121e; --panel: #21192e; --surface: #30243e; --border: #4e405c;
+    --accent: #dcbcff; --muted: #c9bdd4; --selected: #3b2c4e; --outline: #8e72ae;
+  }
+  [data-theme="shurima"] {
+    --background: #1b1610; --panel: #241d14; --surface: #33271a; --border: #5d4b34;
+    --accent: #f4d59a; --muted: #d1c3ad; --selected: #433320; --outline: #9a7a4b;
   }
 
   * { box-sizing: border-box; }
   body {
     margin: 0;
     color: var(--strong);
-    background: radial-gradient(ellipse at 78% 0%, #252525 0%, var(--background) 58%) fixed;
+    background: radial-gradient(ellipse at 78% 0%, var(--surface) 0%, var(--background) 58%) fixed;
     font: 14px/1.5 var(--mono);
   }
   button, input { font: inherit; }
@@ -50,11 +64,52 @@
   [hidden] { display: none !important; }
 
   .shell { position: relative; max-width: 1300px; padding: 26px 38px; margin: auto; }
+  .boot-overlay {
+    position: fixed; inset: 0; z-index: 20; display: grid; place-items: center;
+    padding: 16px; overflow: auto; background: color-mix(in srgb, var(--background) 96%, transparent);
+  }
+  .boot-panel {
+    width: min(100%, 650px); border: 1px solid var(--border); border-radius: var(--radius);
+    background: repeating-linear-gradient(0deg, #ffffff05 0 1px, transparent 1px 5px), var(--panel);
+    box-shadow: 0 20px 80px #000; padding: clamp(16px, 4vw, 30px);
+  }
+  .boot-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .boot-title { margin: 18px 0 10px; font-size: clamp(1.1rem, 4vw, 1.55rem); }
+  .boot-log { list-style: none; min-height: 8em; margin: 0; padding: 0; color: var(--muted); font-size: clamp(.7rem, 2.7vw, .875rem); }
+  .boot-log li {
+    display: flex; justify-content: space-between; gap: 6px; padding: 3px 0;
+  }
+  .boot-log [data-typing]::after {
+    content: ""; display: inline-block; width: .55em; height: .9em; vertical-align: -.08em;
+    margin-left: .18em; background: var(--accent); animation: boot-cursor 720ms step-end infinite;
+  }
+  .boot-log span:last-child { color: var(--accent); }
+  .boot-track { height: 5px; margin-top: 15px; background: var(--selected); overflow: hidden; }
+  .boot-track::before {
+    content: ""; display: block; height: 100%; background: var(--accent); transform-origin: left;
+    transform: scaleX(var(--boot-progress, .03)); transition: transform 200ms ease-out;
+  }
+  .boot-overlay[data-exiting] { animation: boot-backdrop-out 440ms ease both; pointer-events: none; }
+  .boot-overlay[data-exiting] .boot-panel { animation: boot-panel-out 440ms cubic-bezier(.25,.8,.35,1) both; }
+  .shell.boot-reveal { animation: boot-app-in 440ms cubic-bezier(.2,.75,.25,1) both; }
+  @keyframes boot-backdrop-out { to { opacity: 0; } }
+  @keyframes boot-panel-out { to { opacity: 0; transform: translateY(-20px) scale(.975); } }
+  @keyframes boot-app-in {
+    from { opacity: .48; transform: translateY(14px) scale(.99); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes boot-cursor { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .boot-overlay { display: none; }
+    .boot-log [data-typing]::after, .boot-overlay[data-exiting], .boot-overlay[data-exiting] .boot-panel,
+    .shell.boot-reveal { animation: none; }
+    .boot-track::before { transition: none; }
+  }
   .ascii-field { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
   .ascii-stream {
     position: absolute; inset-block-start: 0; margin: 0;
     font: 12px/1.25 var(--mono); text-align: center; white-space: pre;
-    color: #bcbcbc; opacity: var(--rain-opacity);
+    color: var(--accent); opacity: var(--rain-opacity);
     mask-image: linear-gradient(transparent, #000 90%);
     animation: ascii-fall var(--rain-speed) linear var(--rain-delay) infinite;
   }
@@ -77,7 +132,8 @@
   .hero {
     border: 1px solid var(--border); border-radius: var(--radius);
     background: repeating-linear-gradient(0deg, #ffffff06 0 1px, transparent 1px 5px),
-      radial-gradient(ellipse at 95% 0%, #2c2c2cb3, transparent 72%), #1b1b1bdf;
+      radial-gradient(ellipse at 95% 0%, color-mix(in srgb, var(--selected) 70%, transparent), transparent 72%),
+      color-mix(in srgb, var(--panel) 88%, transparent);
   }
   .hero-copy { padding: 26px 32px; }
   .hero h1 {
@@ -91,6 +147,38 @@
   .account-card p { overflow-wrap: anywhere; }
   .account-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
   .account-actions a { display: inline-flex; align-items: center; text-decoration: none; }
+  .account-login { display: grid; gap: 8px; margin-top: 18px; }
+  .account-login input {
+    min-width: 0; padding: 9px 11px; border: 1px solid var(--border); border-radius: var(--control-radius);
+    background: var(--surface); color: var(--strong); font-size: 16px;
+  }
+  .account-login button { justify-self: start; }
+  .account-grid { display: grid; grid-template-columns: minmax(225px, .8fr) minmax(0, 1.7fr); gap: 14px; margin-top: 14px; }
+  .account-grid .data-inner { padding: 16px; }
+  .account-grid h3, .account-grid legend { font-size: .875rem; font-weight: 700; }
+  .account-grid p { overflow-wrap: anywhere; }
+  .account-profile { display: grid; gap: 4px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .account-lookup { display: grid; gap: 8px; margin-top: 8px; }
+  .account-lookup button { justify-self: start; }
+  .account-profile p, .account-help { color: var(--muted); }
+  .theme-picker { border: 0; padding: 0; margin: 0 0 16px; min-width: 0; }
+  .theme-picker legend { margin-bottom: 8px; padding: 0; }
+  .theme-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .theme-option {
+    display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px;
+    border: 1px solid var(--border); border-radius: var(--control-radius); background: var(--panel); cursor: pointer;
+  }
+  .theme-option:has(input:checked) { border-color: var(--outline); background: var(--selected); }
+  .theme-option input, .preference-toggle input { accent-color: var(--accent); }
+  .theme-swatch {
+    flex: 0 0 22px; height: 18px; border: 1px solid var(--outline); border-radius: 4px;
+    background: linear-gradient(135deg, var(--background) 0 40%, var(--surface) 40% 70%, var(--accent) 70%);
+  }
+  .theme-swatch[data-theme="charcoal"] { --background: #141414; --surface: #333; --accent: #e8e8e8; --outline: #777; }
+  .preference-toggle { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+  .account-help { font-size: .8125rem; margin-top: 10px; }
+  @media (max-width: 720px) { .account-grid { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 370px) { .theme-options { grid-template-columns: minmax(0, 1fr); } }
 
   .controls { margin: 18px 0; display: flex; flex-wrap: wrap; gap: 10px; }
   .search {
@@ -110,7 +198,7 @@
     border-radius: var(--control-radius); min-height: 38px; font-size: 13px;
   }
   .filter[aria-pressed="true"], .role-button[aria-pressed="true"] {
-    background: #343434; border-color: #777777; color: var(--accent);
+    background: var(--selected); border-color: var(--outline); color: var(--accent);
   }
   .filter:hover, .role-button:hover { border-color: var(--accent); }
 
@@ -132,7 +220,7 @@
     border: 1px solid transparent; padding: 5px 8px; color: var(--strong);
   }
   .entry:hover { background: var(--surface); }
-  .entry[aria-current="true"] { background: #343434; border-color: #676767; color: var(--accent); }
+  .entry[aria-current="true"] { background: var(--selected); border-color: var(--outline); color: var(--accent); }
   .entry:focus-visible { outline-offset: -2px; }
   .entry-sign, .entry-roles { color: var(--dim); font-size: 11px; }
   .entry[aria-current="true"] .entry-sign { color: var(--accent); }
@@ -150,12 +238,12 @@
   .portrait img[data-loaded] { opacity: 1; }
   .portrait-fallback { grid-area: 1 / 1; }
   .champion-portrait {
-    border-color: #626262; border-radius: var(--control-radius);
-    background: #292929; color: var(--accent);
+    border-color: var(--outline); border-radius: var(--control-radius);
+    background: var(--selected); color: var(--accent);
   }
   .entry[aria-current="true"] .champion-portrait,
   .draft-option[aria-selected="true"] .champion-portrait,
-  .champion-heading .champion-portrait { border-color: #898989; }
+  .champion-heading .champion-portrait { border-color: var(--accent); }
   .champion-heading { display: flex; gap: 15px; align-items: center; margin-bottom: 19px; }
   .champion-heading .portrait { --portrait-size: clamp(48px, 7vw, 73px); font-size: 19px; }
   .detail { min-width: 0; }
@@ -182,7 +270,7 @@
   .app-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
   .app-nav a { text-decoration: none; color: var(--muted); border: 1px solid transparent; border-radius: var(--control-radius); padding: 5px 9px; }
   .app-nav a:hover { color: var(--strong); background: var(--surface); }
-  .app-nav a[aria-current="page"] { border-color: #626262; color: var(--accent); background: #343434; }
+  .app-nav a[aria-current="page"] { border-color: var(--outline); color: var(--accent); background: var(--selected); }
   .dash-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 20px; padding: 24px 28px; }
   .player { display: flex; gap: 14px; align-items: center; min-width: 0; }
   .player .portrait { --portrait-size: clamp(46px, 7vw, 68px); font-size: 17px; }
@@ -243,7 +331,7 @@
   .stats-refresh-note { color: #c7c7c7; margin: 8px 0 0; font-size: 13px; }
   #home-view .dashboard-controls { margin: 14px 0; justify-content: start; gap: 10px; }
   .stats-lookup { position: relative; min-width: 150px; flex: 1 1 240px; }
-  .stats-lookup input, #home-view select, #live-region {
+  .stats-lookup input, #home-view select, #live-region, #account-region {
     display: block; min-height: 38px; border: 1px solid var(--border); border-radius: var(--control-radius);
     background: var(--surface); color: var(--strong); padding: 6px 9px; font: inherit; font-size: 13px;
   }
@@ -410,6 +498,21 @@
 </head>
 <body>
 <div class="ascii-field" aria-hidden="true"></div>
+<div class="boot-overlay" id="boot-overlay" hidden>
+  <section class="boot-panel" aria-label="Rift Lab startup">
+    <div class="boot-top">
+      <span class="identity">[&gt;_] RIFT LAB</span>
+      <button class="filter" id="boot-skip" type="button">Skip intro</button>
+    </div>
+    <h1 class="boot-title">Initializing the Rift</h1>
+    <ul class="boot-log" aria-hidden="true">
+      <li hidden><span data-command="count missing pings"></span><span hidden>[TOO MANY]</span></li>
+      <li hidden><span data-command="check vision score" data-typo="check visoin"></span><span hidden>[REDACTED]</span></li>
+      <li hidden><span data-command="queue one last game"></span><span hidden>[AGAIN]</span></li>
+    </ul>
+    <div class="boot-track" aria-hidden="true"></div>
+  </section>
+</div>
 <main class="shell">
   <header class="top">
     <span class="identity"><span class="prompt" aria-hidden="true">[&gt;_]</span>RIFT LAB</span>
@@ -565,6 +668,7 @@
       <kbd aria-hidden="true">/</kbd>
     </label>
     <div class="filters" id="filters" role="group" aria-label="Filter by role"></div>
+    <button type="button" class="filter" id="watchlist-filter" aria-pressed="false">Watchlist</button>
   </div>
 
   <div class="terminal">
@@ -592,6 +696,8 @@
           <div class="guide-list" id="guide-list"></div>
         </article>
         <div class="detail-footer">
+          <button type="button" class="filter" id="watchlist-toggle" aria-pressed="false">Watchlist</button>
+          <span id="watchlist-status" role="status" hidden></span>
           <span id="reviewed"></span>
           <a id="download" href="#">Download .md</a>
         </div>
@@ -601,14 +707,51 @@
   </div>
 
   <section class="app-view" id="account-view" aria-labelledby="account-title" hidden>
-    <div class="hero hero-copy account-card">
+    <header class="hero hero-copy">
       <h1 id="account-title">Account</h1>
-      <p id="account-status" role="status">Checking your session…</p>
-      <p id="account-email" hidden></p>
-      <div class="account-actions">
-        <a class="filter" id="account-sign-in" href="/signin-with-chatgpt?return_to=%2F%23account" target="_top" hidden>Continue with ChatGPT</a>
-        <a class="filter" id="account-sign-out" href="/signout-with-chatgpt?return_to=%2Flogin" target="_top" hidden>Sign out</a>
-      </div>
+    </header>
+    <div class="account-grid">
+      <section class="data-panel" aria-labelledby="account-access-title">
+        <header class="bar"><h2 id="account-access-title">Session</h2></header>
+        <div class="data-inner">
+          <p id="account-status" role="status">Checking your session…</p>
+          <p id="account-email" hidden></p>
+          <div class="account-actions">
+            <a class="filter" href="/login-preview">Preview standalone sign-in</a>
+            <a class="filter" id="account-sign-in" href="/signin-with-chatgpt?return_to=%2F%23account" target="_top" hidden>Continue with ChatGPT</a>
+            <a class="filter" id="account-sign-out" href="/signout-with-chatgpt?return_to=%2Flogin" target="_top" hidden>Sign out</a>
+          </div>
+          <div class="account-profile">
+            <h3>Default Riot lookup</h3>
+            <p class="account-help">Prefills the lookup in My Stats and Live Match.</p>
+            <form class="account-lookup" id="account-lookup">
+              <label class="stats-lookup"><span class="data-subtitle">Riot ID</span>
+                <input id="account-riot-id" placeholder="GameName#TAG" maxlength="64" autocomplete="off" spellcheck="false" required>
+              </label>
+              <label class="data-subtitle">Region <select id="account-region"></select></label>
+              <button type="submit" class="filter">Save default lookup</button>
+              <p id="account-lookup-status" class="account-help" role="status" hidden></p>
+            </form>
+          </div>
+        </div>
+      </section>
+      <section class="data-panel" aria-labelledby="appearance-title">
+        <header class="bar"><h2 id="appearance-title">Appearance</h2></header>
+        <div class="data-inner">
+          <fieldset class="theme-picker" id="theme-picker">
+            <legend>Theme</legend>
+            <div class="theme-options">
+              <label class="theme-option"><input type="radio" name="rift-theme" value="charcoal" checked><span class="theme-swatch" data-theme="charcoal" aria-hidden="true"></span>Charcoal</label>
+              <label class="theme-option"><input type="radio" name="rift-theme" value="hextech"><span class="theme-swatch" data-theme="hextech" aria-hidden="true"></span>Hextech</label>
+              <label class="theme-option"><input type="radio" name="rift-theme" value="void"><span class="theme-swatch" data-theme="void" aria-hidden="true"></span>Void</label>
+              <label class="theme-option"><input type="radio" name="rift-theme" value="shurima"><span class="theme-swatch" data-theme="shurima" aria-hidden="true"></span>Shurima</label>
+            </div>
+          </fieldset>
+          <label class="preference-toggle"><input type="checkbox" id="pref-rain" checked> ASCII rain</label>
+          <label class="preference-toggle"><input type="checkbox" id="pref-intro" checked> First-visit intro</label>
+          <p class="account-help" id="appearance-status" role="status">Preferences are saved in this browser.</p>
+        </div>
+      </section>
     </div>
   </section>
 
@@ -638,12 +781,28 @@
   const filters = element("filters");
   const roleTabs = element("role-tabs");
   const normalize = (value) => value.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g, "");
+  function readBrowserSetting(key) {
+    try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+  }
+  function saveBrowserSetting(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch {
+      return false;
+    }
+  }
 
   let activeFilter = "All";
   let activeChampion = champions.find((champion) => champion.id === "ashe") ?? champions[0];
   let activeRole = "Support";
   let results = champions;
   let fileUrl;
+  const storedWatchlist = readBrowserSetting("rift-lab.watchlist");
+  const watchlist = new Set(Array.isArray(storedWatchlist) ? storedWatchlist.filter((id) => typeof id === "string") : []);
+  const watchlistFilter = element("watchlist-filter");
+  const watchlistToggle = element("watchlist-toggle");
+  let onlyWatchlist = false;
 
   function button(label, className) {
     const node = document.createElement("button");
@@ -690,6 +849,7 @@
     const needle = normalize(query.value);
     results = champions.filter((champion) =>
       normalize(champion.name).includes(needle) &&
+      (!onlyWatchlist || watchlist.has(champion.id)) &&
       (activeFilter === "All" || Object.hasOwn(champion.notes, activeFilter))
     );
     if (!results.includes(activeChampion)) activeChampion = results[0];
@@ -726,6 +886,27 @@
     revealCurrentRow();
   }
 
+  watchlistFilter.addEventListener("click", () => {
+    onlyWatchlist = !onlyWatchlist;
+    watchlistFilter.setAttribute("aria-pressed", String(onlyWatchlist));
+    renderDirectory();
+  });
+  watchlistToggle.addEventListener("click", () => {
+    if (!activeChampion) return;
+    const removing = watchlist.has(activeChampion.id);
+    if (removing) watchlist.delete(activeChampion.id);
+    else watchlist.add(activeChampion.id);
+    const saved = saveBrowserSetting("rift-lab.watchlist", [...watchlist]);
+    const status = element("watchlist-status");
+    status.hidden = false;
+    status.textContent = (removing ? "Removed " : "Saved ") + activeChampion.name +
+      (saved ? "." : " for this page only. Browser storage is unavailable.");
+    if (onlyWatchlist && removing) {
+      renderDirectory();
+      watchlistFilter.focus();
+    } else renderChampion();
+  });
+
   function currentRow() {
     return directory.querySelector('[aria-current="true"]');
   }
@@ -751,6 +932,7 @@
 
   function selectChampion(champion) {
     activeChampion = champion;
+    element("watchlist-status").hidden = true;
     updateSelection();
   }
 
@@ -759,10 +941,15 @@
     element("record").hidden = !activeChampion;
     if (!activeChampion) {
       element("file-path").textContent = "No file selected";
+      element("empty").textContent = onlyWatchlist && !watchlist.size
+        ? "Your watchlist is empty. Turn off the Watchlist filter, pick a champion, and add them."
+        : "No champions match your search.";
       return;
     }
 
     const { id, name, notes, patch, reviewed, markdown } = activeChampion;
+    watchlistToggle.setAttribute("aria-pressed", String(watchlist.has(id)));
+    watchlistToggle.textContent = watchlist.has(id) ? "Saved to watchlist" : "Add to watchlist";
     const supported = roles.filter((role) => Object.hasOwn(notes, role));
     if (!supported.includes(activeRole)) activeRole = supported[0];
 
@@ -1818,10 +2005,170 @@
     if (selected) {
       query.value = "";
       activeFilter = "All";
+      onlyWatchlist = false;
+      watchlistFilter.setAttribute("aria-pressed", "false");
       activeChampion = selected;
     }
     renderDirectory();
     if (selected) element("champion-name").focus();
+  }
+
+  function setupAccountLookup() {
+    const input = element("account-riot-id");
+    const region = element("account-region");
+    const status = element("account-lookup-status");
+    const key = "rift-lab.default-lookup";
+    const saved = readBrowserSetting(key);
+    for (const [code, label] of Object.entries(playerRegions)) region.append(new Option(label, code));
+    input.value = parseRiotId(saved?.riotId) ?? ownPlayer.riotId;
+    region.value = Object.hasOwn(playerRegions, saved?.region) ? saved.region : ownRegion;
+    const fillLookups = (riotId, code) => {
+      element("lookup-riot-id").value = riotId;
+      element("lookup-region").value = code;
+      element("live-riot-id").value = riotId;
+      element("live-region").value = code;
+    };
+    fillLookups(input.value, region.value);
+    input.addEventListener("input", () => {
+      input.removeAttribute("aria-invalid");
+      status.hidden = true;
+    });
+    element("account-lookup").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const riotId = parseRiotId(input.value);
+      status.hidden = false;
+      if (!riotId || !Object.hasOwn(playerRegions, region.value)) {
+        status.textContent = "Enter a Riot ID in the form GameName#TAG and choose a region.";
+        input.setAttribute("aria-invalid", "true");
+        input.focus();
+        return;
+      }
+      const code = region.value;
+      input.value = riotId;
+      fillLookups(riotId, code);
+      const saved = saveBrowserSetting(key, { riotId, region: code });
+      status.textContent = saved ? "Default lookup saved in this browser." : "Default lookup applied for this page only.";
+    });
+  }
+
+  function setupAppearance() {
+    const storageKey = "rift-lab.appearance";
+    const themes = [...element("theme-picker").querySelectorAll('input[name="rift-theme"]')];
+    const rain = element("pref-rain");
+    const intro = element("pref-intro");
+    const background = document.querySelector(".ascii-field");
+    const status = element("appearance-status");
+    let saved;
+    try {
+      saved = JSON.parse(localStorage.getItem(storageKey));
+    } catch {
+      saved = null;
+    }
+
+    const apply = (theme) => {
+      document.documentElement.dataset.theme = theme;
+      const color = getComputedStyle(document.documentElement).getPropertyValue("--background").trim();
+      document.querySelector('meta[name="theme-color"]').content = color;
+      background.hidden = !rain.checked;
+    };
+    const initialTheme = themes.find((option) => option.value === saved?.theme) ?? themes[0];
+    initialTheme.checked = true;
+    rain.checked = saved?.rain !== false;
+    intro.checked = saved?.intro !== false;
+    apply(initialTheme.value);
+
+    const save = () => {
+      const theme = themes.find((option) => option.checked).value;
+      apply(theme);
+      try {
+        localStorage.setItem(storageKey, JSON.stringify({ theme, rain: rain.checked, intro: intro.checked }));
+        status.textContent = "Preferences saved in this browser.";
+      } catch {
+        status.textContent = "Preferences applied for this page. Browser storage is unavailable.";
+      }
+    };
+    element("theme-picker").addEventListener("change", save);
+    rain.addEventListener("change", save);
+    intro.addEventListener("change", save);
+  }
+
+  function playStartup() {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (!statsApi) return;
+    const key = "rift-lab.welcome-seen";
+    const returning = readBrowserSetting(key) === true || readBrowserSetting("rift-lab.appearance") !== null;
+    if (!saveBrowserSetting(key, true) || returning || motion.matches || !element("pref-intro").checked) return;
+    const overlay = element("boot-overlay");
+    const skip = element("boot-skip");
+    const app = document.querySelector("main.shell");
+    const lines = overlay.querySelectorAll(".boot-log li");
+    const progress = overlay.querySelector(".boot-track");
+    let timerId;
+    const dismiss = () => {
+      const wasFocused = document.activeElement === skip;
+      clearTimeout(timerId);
+      overlay.hidden = true;
+      delete overlay.dataset.exiting;
+      app.classList.remove("boot-reveal");
+      app.inert = false;
+      window.removeEventListener("keydown", escape);
+      motion.removeEventListener("change", dismiss);
+      skip.removeEventListener("click", dismiss);
+      if (wasFocused) app.querySelector('.app-nav a[aria-current="page"]')?.focus();
+    };
+    const escape = (event) => {
+      if (event.key === "Escape") dismiss();
+    };
+    const reveal = () => {
+      overlay.dataset.exiting = "";
+      app.classList.add("boot-reveal");
+      timerId = setTimeout(dismiss, 440);
+    };
+    const typeLine = (index) => {
+      const line = lines[index];
+      const [prompt, status] = line.children;
+      const command = prompt.dataset.command;
+      const typo = prompt.dataset.typo ?? "";
+      let typed = "";
+      line.hidden = false;
+      prompt.textContent = "> ";
+      prompt.dataset.typing = "";
+      const typeCharacter = () => {
+        const character = command[typed.length];
+        typed += character;
+        prompt.textContent = "> " + typed;
+        if (typed === command) {
+          timerId = setTimeout(finishLine, 100 + Math.random() * 60);
+        } else {
+          timerId = setTimeout(typeCharacter, character === " " ? 38 + Math.random() * 45 : 12 + Math.random() * 26);
+        }
+      };
+      const finishLine = () => {
+        delete prompt.dataset.typing;
+        status.hidden = false;
+        progress.style.setProperty("--boot-progress", (index + 1) / lines.length);
+        timerId = index + 1 < lines.length
+          ? setTimeout(() => typeLine(index + 1), 75 + Math.random() * 100)
+          : setTimeout(reveal, 200);
+      };
+      const backspace = () => {
+        typed = typed.slice(0, -1);
+        prompt.textContent = "> " + typed;
+        timerId = command.startsWith(typed) ? setTimeout(typeCharacter, 95) : setTimeout(backspace, 45);
+      };
+      const typeTypo = () => {
+        typed += typo[typed.length];
+        prompt.textContent = "> " + typed;
+        timerId = typed === typo ? setTimeout(backspace, 180) : setTimeout(typeTypo, 12 + Math.random() * 26);
+      };
+      timerId = setTimeout(typo ? typeTypo : typeCharacter, 55 + Math.random() * 90);
+    };
+    overlay.hidden = false;
+    app.inert = true;
+    skip.addEventListener("click", dismiss);
+    window.addEventListener("keydown", escape);
+    motion.addEventListener("change", dismiss);
+    typeLine(0);
   }
 
   function setupAsciiRain() {
@@ -1846,12 +2193,15 @@
     field.append(streams);
   }
 
+  setupAppearance();
   setupAsciiRain();
   setupDashboard();
   setupLiveMatch();
+  setupAccountLookup();
   setupDraft();
   window.addEventListener("hashchange", showView);
   showView();
+  playStartup();
 </script>
 </body>
 </html>

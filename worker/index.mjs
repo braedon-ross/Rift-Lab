@@ -66,6 +66,36 @@ function loginScreen() {
 </html>`);
 }
 
+function loginPreviewScreen() {
+  return htmlResponse(`<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141414">
+  <title>Sign-in preview · Rift Lab</title>
+  <style>${APP_STYLES}</style>
+</head>
+<body>
+<main class="shell">
+  <div class="account-card hero hero-copy">
+    <p class="identity">[&gt;_] RIFT LAB</p>
+    <h1>You have been summoned.</h1>
+    <div class="account-login">
+      <label class="data-subtitle" for="password">Owner password</label>
+      <input id="password" type="password" disabled>
+      <button class="filter" type="button" disabled>Sign in</button>
+    </div>
+  </div>
+  <footer class="account-card">
+    <p class="dashboard-note">Design preview. Sign-in is disabled here.</p>
+    <p><a href="/#account">Back to Account</a></p>
+  </footer>
+</main>
+</body>
+</html>`);
+}
+
 async function riotRequest(host, path, key) {
   const response = await fetch("https://" + host + ".api.riotgames.com" + path, {
     headers: { "X-Riot-Token": key, Accept: "application/json" },
@@ -258,6 +288,9 @@ export default {
     const userId = request.headers.get("oai-authenticated-user-id");
     if (url.pathname === "/") return userId ? htmlResponse(APP_HTML) : redirectTo("/login");
     if (url.pathname === "/login") return userId ? redirectTo("/#account") : loginScreen();
+    if (url.pathname === "/login-preview") {
+      return userId ? loginPreviewScreen() : redirectTo("/login");
+    }
     if (url.pathname === "/api/session") {
       if (!userId) return json({ signedIn: false }, 401);
       return json({ signedIn: true, email: request.headers.get("oai-authenticated-user-email") });
