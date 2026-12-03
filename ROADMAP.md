@@ -2,7 +2,7 @@
 
 ## 1. Champion matchup finder
 
-**Goal:** Search the enemy champion, select your role and compare picks from your saved champion pool. Make the lookup fast enough to use during champion select. Start with Support and ADC in Ranked Solo/Duo. Keep the entire champion roster searchable, and show role notes where there is evidence for the pick, including off-meta farming bot-laners.
+**Available now:** The Champ Select tab supports Top, Jungle, Mid, ADC and Support. Assign visible champions to both teams, pick your role and compare the saved matchup shortlist. Both teams get a snapshot of their damage profile, utility, and potential weaknesses.
 
 Show each candidate's matchup win rate, number of games, and win rate for the same champion in the same role and dataset. This baseline helps distinguish a matchup advantage from a champion performing well overall. Treat the difference as contextual evidence. If timeline coverage is sufficient, add average gold difference at 15 minutes with its own sample count, so early lane performance and overall game results can tell different stories.
 
@@ -18,7 +18,7 @@ Show the patch, rank bracket, region coverage, source and last successful refres
 
 **Champion catalogue:** The [champion notes](champions/README.md) cover the full roster and include guide links and a patch review date. Use them for role advice alongside the matchup stats. Review changed entries after each patch.
 
-**First matchup milestone:** Support and ADC, one agreed ranked sample, a saved pool filter, and results backed by verified match records. Check one patch rollover, a rare matchup and a failed refresh before calling it usable.
+**Current matchup sample:** Patch 26.23, global Emerald+ Ranked Solo/Duo, with 335 enemy champion and role combinations from Mobalytics. The saved shortlist shows head-to-head win rates and sample sizes. Automatic patch refresh, saved champion pools, and timeline-based lane statistics remain future work.
 
 ## 2. Automatic match capture
 

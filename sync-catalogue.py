@@ -1,4 +1,4 @@
-"""Embed champion Markdown in Rift-Lab.html so it opens directly in a browser."""
+"""Embed the champion catalogue, player snapshot and draft data in Rift-Lab.html."""
 
 import json
 import re
@@ -7,10 +7,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 PAGE = ROOT / "Rift-Lab.html"
 ROLES = {"Support", "ADC", "Mid", "Top", "Jungle"}
-DATA_BLOCK = re.compile(
-    r'(<script id="champion-catalogue" type="application/json">)\n.*?\n(</script>)',
-    re.DOTALL,
-)
 PORTRAIT = re.compile(
     r"^!\[[^\n]+\]\((https://ddragon\.leagueoflegends\.com/cdn/"
     r"\d+\.\d+\.\d+/img/champion/[A-Za-z0-9]+\.png)\)$",
@@ -50,6 +46,18 @@ def read_champion(path):
     }
 
 
+def embed(html, block_id, payload):
+    pattern = re.compile(
+        rf'(<script id="{block_id}" type="application/json">)\n.*?\n(</script>)',
+        re.DOTALL,
+    )
+    data = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    updated, count = pattern.subn(lambda match: f"{match[1]}\n{data}\n{match[2]}", html)
+    if count != 1:
+        raise ValueError(f"Expected one {block_id} data block")
+    return updated
+
+
 def main():
     paths = [path for path in (ROOT / "champions").glob("*.md") if path.name != "README.md"]
     catalogue = sorted((read_champion(path) for path in paths), key=lambda entry: entry["name"].casefold())
@@ -57,11 +65,10 @@ def main():
         raise ValueError("No champion files found")
 
     # Keep Markdown characters from being interpreted as closing HTML tags.
-    data = json.dumps(catalogue, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    stats = json.loads((ROOT / "player-stats.json").read_text(encoding="utf-8"))
     html = PAGE.read_text(encoding="utf-8")
-    updated, count = DATA_BLOCK.subn(lambda match: f"{match[1]}\n{data}\n{match[2]}", html)
-    if count != 1:
-        raise ValueError("Expected one catalogue data block")
+    draft = json.loads((ROOT / "draft-data.json").read_text(encoding="utf-8"))
+    updated = embed(embed(embed(html, "champion-catalogue", catalogue), "player-stats", stats), "draft-data", draft)
     if updated != html:
         pending = PAGE.with_suffix(".html.tmp")
         pending.write_text(updated, encoding="utf-8")
