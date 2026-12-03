@@ -11,6 +11,7 @@ const gameQueues = {
   450: "ARAM", 480: "Swiftplay", 490: "Quickplay", 1700: "Arena", 2400: "ARAM Mayhem",
 };
 let championCatalogue;
+let liveLoadoutCatalogue;
 const recentMatches = new Map();
 const matchCacheLimit = 96;
 const matchCacheLifetime = 60 * 60 * 1000;
@@ -25,11 +26,44 @@ const manifest = {
   background_color: "#141414",
   theme_color: "#141414",
   icons: [192, 512].map((size) => ({ src: `/icon-${size}.png`, sizes: `${size}x${size}`, type: "image/png" })),
-  shortcuts: [{ name: "Champ Select", url: "/#draft" }, { name: "My Stats", url: "/#home" }],
+  shortcuts: [{ name: "Champ Select", url: "/#draft" }, { name: "My Stats", url: "/#home" }, { name: "Live Match", url: "/#live" }],
 };
 
 function json(data, status = 200) {
   return Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+function htmlResponse(html) {
+  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+}
+
+function redirectTo(path) {
+  return new Response(null, { status: 302, headers: { Location: path, "Cache-Control": "no-store" } });
+}
+
+function loginScreen() {
+  return htmlResponse(`<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141414">
+  <title>Sign in to Rift Lab</title>
+  <style>${APP_STYLES}</style>
+</head>
+<body>
+<main class="shell">
+  <div class="account-card hero hero-copy">
+    <p class="identity">[&gt;_] RIFT LAB</p>
+    <h1>Sign in</h1>
+    <p>Use your ChatGPT account to access Rift Lab.</p>
+    <div class="account-actions">
+      <a class="filter" href="/signin-with-chatgpt?return_to=%2F" target="_top">Continue with ChatGPT</a>
+    </div>
+  </div>
+</main>
+</body>
+</html>`);
 }
 
 async function riotRequest(host, path, key) {
@@ -108,11 +142,78 @@ function matchSummary(match, puuid, names) {
   };
 }
 
+async function loadLiveLoadouts(version) {
+  if (!version) return { spells: new Map(), runes: new Map() };
+  if (liveLoadoutCatalogue?.version !== version) {
+    const read = async (file) => {
+      const response = await fetch("https://ddragon.leagueoflegends.com/cdn/" + version + "/data/en_US/" + file,
+        { signal: AbortSignal.timeout(4000) });
+      if (!response.ok) throw new Error("Loadout catalogue unavailable.");
+      return response.json();
+    };
+    const entry = { version };
+    entry.promise = Promise.allSettled([read("summoner.json"), read("runesReforged.json")])
+      .then(([spells, runes]) => {
+        if ((spells.status === "rejected" || runes.status === "rejected") && liveLoadoutCatalogue === entry) {
+          liveLoadoutCatalogue = undefined;
+        }
+        return {
+          spells: new Map(Object.values(spells.value?.data ?? {}).map((spell) => [Number(spell.key), spell.name])),
+          runes: new Map((runes.value ?? []).flatMap((tree) => [
+            [tree.id, tree.name], ...tree.slots.flatMap((slot) => slot.runes.map((rune) => [rune.id, rune.name])),
+          ])),
+        };
+      });
+    liveLoadoutCatalogue = entry;
+  }
+  return liveLoadoutCatalogue.promise;
+}
+
+const statShards = {
+  5001: "Scaling Health", 5002: "Armor", 5003: "Magic Resist", 5005: "Attack Speed",
+  5007: "Ability Haste", 5008: "Adaptive Force", 5010: "Move Speed", 5011: "Health", 5013: "Tenacity and Slow Resist",
+};
+const mapNames = { 11: "Summoner’s Rift", 12: "Howling Abyss", 21: "Nexus Blitz", 30: "Arena" };
+
+async function resolveAccount(id, region, key) {
+  const route = regions[region][1] === "sea" ? "asia" : regions[region][1];
+  return riotRequest(route, "/riot/account/v1/accounts/by-riot-id/" + id.split("#").map(encodeURIComponent).join("/"), key);
+}
+
+async function lookupLiveMatch(id, region, key) {
+  const account = await resolveAccount(id, region, key);
+  const riotId = account.gameName + "#" + account.tagLine;
+  let game;
+  try {
+    game = await riotRequest(regions[region][0], "/lol/spectator/v5/active-games/by-summoner/" + encodeURIComponent(account.puuid), key);
+  } catch (error) {
+    if (error instanceof RiotError && error.status === 404) return { active: false, riotId };
+    throw error;
+  }
+  const checkedAt = new Date().toISOString();
+  const { version, names } = await loadChampionCatalogue();
+  const { spells, runes } = await loadLiveLoadouts(version);
+  const championName = (championId) => names.get(championId) ?? "Champion #" + championId;
+  return {
+    active: true, riotId, checkedAt,
+    region: region.toUpperCase(), queue: gameQueues[game.gameQueueConfigId] ?? game.gameMode ?? "Unknown queue",
+    map: mapNames[game.mapId] ?? (game.mapId ? "Map #" + game.mapId : "Unknown map"),
+    elapsedSeconds: Number.isFinite(game.gameLength) && game.gameLength >= 0 ? game.gameLength : null,
+    participants: (game.participants ?? []).map((entry) => ({
+      teamId: entry.teamId, champion: championName(entry.championId), self: entry.puuid === account.puuid,
+      spells: [entry.spell1Id, entry.spell2Id].filter((id) => id > 0).map((id) => spells.get(id) ?? "Spell #" + id),
+      runeTrees: [entry.perks?.perkStyle, entry.perks?.perkSubStyle].filter((id) => id > 0).map((id) => runes.get(id) ?? "Tree #" + id),
+      runes: (entry.perks?.perkIds ?? []).filter((id) => id > 0).map((id) => runes.get(id) ?? statShards[id] ?? "Rune #" + id),
+    })),
+    bans: (game.bannedChampions ?? []).filter((entry) => entry.championId > 0)
+      .sort((a, b) => a.pickTurn - b.pickTurn)
+      .map((entry) => ({ teamId: entry.teamId, champion: championName(entry.championId) })),
+  };
+}
+
 async function lookupPlayer(id, region, key) {
   const [platform, regional] = regions[region];
-  const accountRegion = regional === "sea" ? "asia" : regional;
-  const encodedId = id.split("#").map(encodeURIComponent).join("/");
-  const account = await riotRequest(accountRegion, "/riot/account/v1/accounts/by-riot-id/" + encodedId, key);
+  const account = await resolveAccount(id, region, key);
   const puuid = account.puuid;
   const encoded = encodeURIComponent(puuid);
   const matches = riotRequest(regional, "/lol/match/v5/matches/by-puuid/" + encoded + "/ids?start=0&count=12", key)
@@ -154,10 +255,12 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method !== "GET") return json({ error: "Method not allowed." }, 405);
-    if (url.pathname === "/") {
-      return new Response(APP_HTML, {
-        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
-      });
+    const userId = request.headers.get("oai-authenticated-user-id");
+    if (url.pathname === "/") return userId ? htmlResponse(APP_HTML) : redirectTo("/login");
+    if (url.pathname === "/login") return userId ? redirectTo("/#account") : loginScreen();
+    if (url.pathname === "/api/session") {
+      if (!userId) return json({ signedIn: false }, 401);
+      return json({ signedIn: true, email: request.headers.get("oai-authenticated-user-email") });
     }
     if (url.pathname === "/app.webmanifest") {
       return new Response(JSON.stringify(manifest), {
@@ -168,8 +271,9 @@ export default {
       const icon = Uint8Array.from(atob(APP_ICONS[url.pathname]), (byte) => byte.charCodeAt(0));
       return new Response(icon, { headers: { "Content-Type": "image/png" } });
     }
-    if (url.pathname !== "/api/player-stats") return json({ error: "Not found." }, 404);
-    if (!request.headers.get("oai-authenticated-user-id")) return json({ error: "Sign in to Rift Lab." }, 401);
+    const isLive = url.pathname === "/api/live-match";
+    if (!isLive && url.pathname !== "/api/player-stats") return json({ error: "Not found." }, 404);
+    if (!userId) return json({ error: "Sign in to Rift Lab." }, 401);
     const region = url.searchParams.get("region") ?? "";
     const playerId = url.searchParams.get("riotId") ?? "";
     const parts = playerId.split("#").map((part) => part.trim());
@@ -178,14 +282,15 @@ export default {
     }
     if (!env.RIOT_API_KEY) return json({ error: "A Riot API key hasn’t been configured for Rift Lab." }, 503);
     try {
-      return json(await lookupPlayer(parts.join("#"), region, env.RIOT_API_KEY));
+      const lookup = isLive ? lookupLiveMatch : lookupPlayer;
+      return json(await lookup(parts.join("#"), region, env.RIOT_API_KEY));
     } catch (error) {
       if (error instanceof RiotError) {
         if (error.status === 404) return json({ error: "Player not found in this region." }, 404);
         if (error.status === 429) return json({ error: "Riot is rate limiting requests. Try again shortly." }, 429);
         if (error.status === 403 || error.status === 401) return json({ error: "Riot rejected the configured API key. It may have expired." }, 503);
       }
-      return json({ error: "Riot stats are temporarily unavailable." }, 502);
+      return json({ error: isLive ? "Riot’s active match service is temporarily unavailable." : "Riot stats are temporarily unavailable." }, 502);
     }
   },
 };

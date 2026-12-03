@@ -16,6 +16,7 @@ const appHtml = html.replace("</head>", [
   "</head>",
 ].join("\n"));
 const entry = "const APP_HTML = " + JSON.stringify(appHtml) + ";\n" +
+  "const APP_STYLES = " + JSON.stringify(html.match(/<style>([\s\S]*?)<\/style>/)[1]) + ";\n" +
   "const APP_ICONS = " + JSON.stringify(icons) + ";\n" + worker;
 
 await Promise.all(["dist/server/", "dist/.openai/"]

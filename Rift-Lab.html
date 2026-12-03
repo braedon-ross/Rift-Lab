@@ -4,18 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#141414">
-<title>Rift Lab | Champion catalogue</title>
+<title>Rift Lab</title>
 <style>
   :root {
     color-scheme: dark;
     --background: #141414;
-    --panel: #1c1c1c;
-    --surface: #232323;
-    --border: #484848;
-    --accent: #f5f5f5;
-    --strong: #e9e9e9;
-    --muted: #b4b4b4;
+    --panel: #1b1b1b;
+    --surface: #252525;
+    --border: #444444;
+    --accent: #e8e8e8;
+    --strong: #efefef;
+    --muted: #bdbdbd;
     --dim: #a0a0a0;
+    --radius: 10px;
+    --control-radius: 6px;
     --mono: "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
   }
 
@@ -23,7 +25,7 @@
   body {
     margin: 0;
     color: var(--strong);
-    background: radial-gradient(ellipse at top right, #292929 0%, var(--background) 54%);
+    background: radial-gradient(ellipse at 78% 0%, #252525 0%, var(--background) 58%) fixed;
     font: 14px/1.5 var(--mono);
   }
   button, input { font: inherit; }
@@ -31,31 +33,69 @@
   a { color: var(--accent); }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   h1, h2, h3, p { margin: 0; }
+  .live-meta, .live-header p, .live-card p, .live-card summary { color: var(--muted); font-size: .9375rem; }
+  .live-meta { margin: 14px 0; }
+  .live-teams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .live-team { border: 1px solid var(--border); background: var(--panel); border-radius: var(--radius); overflow: hidden; }
+  .live-team h2 { font-size: 1rem; padding: 12px 14px; background: var(--surface); border-bottom: 2px solid var(--team-color, var(--accent)); }
+  .live-team[data-side="blue"] { --team-color: #91c6eb; }
+  .live-team[data-side="red"] { --team-color: #ef9a92; }
+  .live-team > p, .live-team > .comp-chart { margin: 12px 14px; }
+  .live-card { display: grid; gap: 7px; border-top: 1px solid var(--border); padding: 11px 14px; }
+  .live-card h3 { font-size: 1rem; }
+  .live-card[data-self="true"] { box-shadow: inset 3px 0 var(--team-color, #8f8f8f); }
+  .live-card summary { cursor: pointer; }
+  .live-card details p { margin-top: 5px; }
+  @media (max-width: 670px) { .live-teams { grid-template-columns: minmax(0, 1fr); } }
   [hidden] { display: none !important; }
 
-  .shell { max-width: 1300px; padding: 26px 38px; margin: auto; }
+  .shell { position: relative; max-width: 1300px; padding: 26px 38px; margin: auto; }
+  .ascii-field { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+  .ascii-stream {
+    position: absolute; inset-block-start: 0; margin: 0;
+    font: 12px/1.25 var(--mono); text-align: center; white-space: pre;
+    color: #bcbcbc; opacity: var(--rain-opacity);
+    mask-image: linear-gradient(transparent, #000 90%);
+    animation: ascii-fall var(--rain-speed) linear var(--rain-delay) infinite;
+  }
+  @keyframes ascii-fall {
+    from { transform: translateY(-100%); }
+    to { transform: translateY(100vh); }
+  }
+  @media (max-width: 620px) {
+    .ascii-stream { font-size: 10px; }
+    .ascii-stream:nth-child(even) { display: none; }
+  }
   .top {
     display: flex; justify-content: space-between; align-items: center; gap: 12px;
-    margin-bottom: 18px; color: var(--muted); font-size: 12px;
+    margin-bottom: 18px; padding: 9px 11px; border: 1px solid var(--border);
+    border-radius: var(--radius); background: var(--panel); color: var(--muted); font-size: 12px;
   }
   .identity { color: var(--strong); font-weight: 700; letter-spacing: .08em; }
   .prompt { color: var(--accent); margin-right: 7px; }
 
   .hero {
-    border: 1px solid var(--border);
-    background: repeating-linear-gradient(0deg, #ffffff05 0 1px, transparent 1px 5px), var(--panel);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    background: repeating-linear-gradient(0deg, #ffffff06 0 1px, transparent 1px 5px),
+      radial-gradient(ellipse at 95% 0%, #2c2c2cb3, transparent 72%), #1b1b1bdf;
   }
   .hero-copy { padding: 26px 32px; }
   .hero h1 {
     line-height: .97; letter-spacing: -.09em; font-size: clamp(2.25rem, 6vw, 4.6rem);
-    font-family: system-ui, sans-serif; font-weight: 800; margin: 0 0 13px;
+    font-family: var(--mono); font-weight: 750; margin: 0 0 10px;
   }
   .hero p { color: var(--muted); }
+  .account-card { max-width: 580px; margin: clamp(24px, 8vh, 88px) auto; }
+  .account-card .identity { color: var(--strong); font-size: 12px; margin-bottom: 12px; }
+  .account-card h1 { font-size: clamp(2.1rem, 6vw, 3.7rem); }
+  .account-card p { overflow-wrap: anywhere; }
+  .account-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .account-actions a { display: inline-flex; align-items: center; text-decoration: none; }
 
   .controls { margin: 18px 0; display: flex; flex-wrap: wrap; gap: 10px; }
   .search {
     flex: 1 1 245px; min-width: 0; display: flex; align-items: center; gap: 9px;
-    padding: 0 12px; border: 1px solid var(--border); background: var(--panel);
+    padding: 0 12px; border: 1px solid var(--border); border-radius: var(--control-radius); background: var(--panel);
   }
   .search:focus-within { border-color: var(--accent); }
   .search input {
@@ -67,16 +107,16 @@
   .filters, .role-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
   .filter, .role-button {
     background: var(--panel); border: 1px solid var(--border); padding: 7px 11px;
-    min-height: 38px; font-size: 13px;
+    border-radius: var(--control-radius); min-height: 38px; font-size: 13px;
   }
   .filter[aria-pressed="true"], .role-button[aria-pressed="true"] {
-    background: #373737; border-color: #aaa; color: var(--accent);
+    background: #343434; border-color: #777777; color: var(--accent);
   }
   .filter:hover, .role-button:hover { border-color: var(--accent); }
 
   .terminal {
     display: grid; grid-template-columns: minmax(245px, .86fr) minmax(0, 1.74fr);
-    border: 1px solid var(--border); min-height: 520px; background: var(--panel);
+    border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; min-height: 520px; background: var(--panel);
   }
   .sidebar { min-width: 0; border-right: 1px solid var(--border); }
   .bar {
@@ -105,20 +145,27 @@
     --portrait-size: 25px;
   }
   .portrait img {
-    grid-area: 1 / 1; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1); opacity: 0;
+    grid-area: 1 / 1; width: 100%; height: 100%; object-fit: cover; opacity: 0;
   }
   .portrait img[data-loaded] { opacity: 1; }
   .portrait-fallback { grid-area: 1 / 1; }
+  .champion-portrait {
+    border-color: #626262; border-radius: var(--control-radius);
+    background: #292929; color: var(--accent);
+  }
+  .entry[aria-current="true"] .champion-portrait,
+  .draft-option[aria-selected="true"] .champion-portrait,
+  .champion-heading .champion-portrait { border-color: #898989; }
   .champion-heading { display: flex; gap: 15px; align-items: center; margin-bottom: 19px; }
   .champion-heading .portrait { --portrait-size: clamp(48px, 7vw, 73px); font-size: 19px; }
   .detail { min-width: 0; }
   .file-path { overflow-wrap: anywhere; }
   .detail-inner { padding: clamp(20px, 4vw, 38px); }
   .champion-name {
-    font: 800 clamp(2.3rem, 6vw, 4.1rem)/.96 system-ui, sans-serif;
+    font: 750 clamp(2.3rem, 6vw, 4.1rem)/.96 var(--mono);
     letter-spacing: -.075em; overflow-wrap: anywhere; min-width: 0;
   }
-  .note { margin-top: 22px; padding: 17px 18px; background: #171717; border-left: 2px solid var(--accent); }
+  .note { margin-top: 22px; padding: 17px 18px; background: var(--background); border-left: 2px solid var(--accent); }
   .note h3 { font-size: 14px; color: var(--accent); margin-bottom: 9px; }
   .note p { font-size: clamp(.94rem, 2vw, 1.06rem); max-width: 65ch; line-height: 1.7; }
   .guide-list { display: flex; flex-wrap: wrap; gap: 9px 16px; padding-top: 12px; font-size: 13px; }
@@ -133,8 +180,9 @@
   .status a { color: var(--muted); }
   .attribution { width: 100%; }
   .app-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-  .app-nav a { text-decoration: none; color: var(--muted); border: 1px solid transparent; padding: 5px 9px; }
-  .app-nav a[aria-current="page"] { border-color: var(--border); color: var(--strong); background: var(--surface); }
+  .app-nav a { text-decoration: none; color: var(--muted); border: 1px solid transparent; border-radius: var(--control-radius); padding: 5px 9px; }
+  .app-nav a:hover { color: var(--strong); background: var(--surface); }
+  .app-nav a[aria-current="page"] { border-color: #626262; color: var(--accent); background: #343434; }
   .dash-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 20px; padding: 24px 28px; }
   .player { display: flex; gap: 14px; align-items: center; min-width: 0; }
   .player .portrait { --portrait-size: clamp(46px, 7vw, 68px); font-size: 17px; }
@@ -144,7 +192,8 @@
   .rank-banner strong { font-size: clamp(1.12rem, 2.5vw, 1.7rem); }
   .dashboard-controls { justify-content: space-between; align-items: center; }
   .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(152px, 1fr)); gap: 8px; margin-bottom: 10px; }
-  .metric, .data-panel { border: 1px solid var(--border); background: var(--panel); min-width: 0; }
+  .metric, .data-panel { border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); min-width: 0; }
+  .data-panel > .bar, .draft-line.header { border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0; }
   .metric { padding: 11px 13px; }
   .metric dt, .data-subtitle { color: var(--muted); font-size: 12px; }
   .metric dd { margin: 4px 0 0; font-size: clamp(1.15rem, 3vw, 1.65rem); font-weight: 700; letter-spacing: -.04em; }
@@ -173,12 +222,11 @@
   .loss-text { color: var(--muted); }
   .dashboard-note { color: var(--muted); font-size: 12px; margin: 10px 0 0; }
   #home-view {
-    --stats-accent: #e5e5e5; --stats-muted-accent: #bfbfbf;
+    --stats-accent: var(--accent); --stats-muted-accent: var(--muted);
     font-family: var(--mono);
   }
   #home-view .dash-hero {
     padding: clamp(16px, 4vw, 30px);
-    background: radial-gradient(ellipse at 86% 20%, #343434, transparent 68%), #212121;
   }
   #home-view .dash-hero h1 { font-family: var(--mono); letter-spacing: -.075em; }
   #home-view .player .portrait { border-radius: 12px; border-color: #5f5f5f; }
@@ -195,17 +243,15 @@
   .stats-refresh-note { color: #c7c7c7; margin: 8px 0 0; font-size: 13px; }
   #home-view .dashboard-controls { margin: 14px 0; justify-content: start; gap: 10px; }
   .stats-lookup { position: relative; min-width: 150px; flex: 1 1 240px; }
-  .stats-lookup input, #home-view select {
-    display: block; min-height: 38px; border: 1px solid #525252; border-radius: 7px;
-    background: #232323; color: var(--strong); padding: 6px 9px; font-size: 13px;
+  .stats-lookup input, #home-view select, #live-region {
+    display: block; min-height: 38px; border: 1px solid var(--border); border-radius: var(--control-radius);
+    background: var(--surface); color: var(--strong); padding: 6px 9px; font: inherit; font-size: 13px;
   }
   .stats-lookup input { width: 100%; }
   #home-view .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-  #home-view .metric, #home-view .data-panel { border-radius: 12px; background: #212121; border-color: #454545; }
   #home-view .metric { padding: 12px 14px; }
   #home-view .metric dd { font-size: clamp(1.4rem, 4vw, 2rem); color: #f4f4f4; }
   #home-view .metric small { color: #c0c0c0; }
-  #home-view .bar { border-radius: 11px 11px 0 0; background: #282828; border-color: #454545; }
   #home-view .data-panel h2 { font-size: 15px; }
   #home-view .dashboard-note { color: #c0c0c0; }
   #home-view .form-result { border-radius: 5px; border-color: #5d5d5d; background: #353535; color: #d0d0d0; }
@@ -226,7 +272,7 @@
   .stats-result { font-size: 12px; font-weight: 650; white-space: nowrap; color: var(--stats-muted-accent); }
   .stats-result[data-result="win"] { color: var(--stats-accent); }
   .stats-result[data-result="short"] { color: #c8c8c8; }
-  .stats-disclosure { margin-top: 9px; border: 1px solid #454545; border-radius: 10px; background: #212121; }
+  .stats-disclosure { margin-top: 9px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); }
   .stats-disclosure summary { padding: 10px 13px; cursor: pointer; font-weight: 650; }
   .stats-disclosure[open] > summary { border-bottom: 1px solid #454545; }
   .stats-disclosure .dash-grid, .stats-disclosure dl { margin: 10px; }
@@ -236,7 +282,7 @@
   @media (max-width: 390px) { .stats-match { grid-template-columns: minmax(0,1fr) auto; } .stats-match-context { grid-row: 2; grid-column: 1 / -1; } }
   .player-lookup {
     display: flex; align-items: end; flex-wrap: wrap; gap: 8px;
-    margin: 12px 0 0; padding: 12px; border: 1px solid var(--border); background: var(--panel);
+    margin: 12px 0 0; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel);
   }
   .player-lookup button { min-height: 38px; border-radius: 7px; }
   .player-lookup .stats-refresh-note { flex-basis: 100%; margin: 0; }
@@ -254,7 +300,7 @@
   .draft-pick:has(.draft-suggestions:not([hidden])) { z-index: 2; }
   .draft-pick input {
     min-width: 0; width: 100%; color: var(--strong); background: var(--background);
-    border: 1px solid var(--border); min-height: 35px; padding: 6px 8px; font-size: 13px;
+    border: 1px solid var(--border); border-radius: var(--control-radius); min-height: 35px; padding: 6px 8px; font-size: 13px;
   }
   .draft-pick input[aria-invalid="true"] { border-color: #eee; }
   .draft-pick .portrait { --portrait-size: 29px; vertical-align: middle; }
@@ -316,15 +362,20 @@
     content: ""; display: inline-block; width: 9px; height: 8px; margin-inline-end: 4px;
     border-left: 1px solid #a6a6a6; background: #383838; vertical-align: baseline;
   }
-  .draft-enter { animation: draft-appear 230ms ease-out both; }
+  .app-view:not([hidden]), #live-result:not([hidden]) { animation: draft-appear 230ms ease-out; }
+  .app-nav a, .filter, .role-button, .stats-action { transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease; }
+  .stats-action[aria-busy="true"] .refresh-icon { animation: refresh-spin 780ms linear infinite; }
+  @keyframes refresh-spin { to { transform: rotate(360deg); } }
   @keyframes draft-appear {
     from { opacity: 0; transform: translateY(4px); }
     to { opacity: 1; transform: translateY(0); }
   }
   @keyframes draw-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
   @media (prefers-reduced-motion: reduce) {
-    .draft-enter, .draft-suggestions, .draft-pick .portrait, .chart-fill, .counter-fill, #counter-table .data-table { animation: none; }
-    .draft-board .filter, .counter-pick, .draft-pick input, .draft-pick .portrait img { transition: none; }
+    .ascii-stream { animation: none; transform: translateY(var(--rain-static-y)); }
+    .app-view:not([hidden]), #live-result:not([hidden]), .stats-action[aria-busy="true"] .refresh-icon,
+    .draft-suggestions, .draft-pick .portrait, .chart-fill, .counter-fill, #counter-table .data-table { animation: none; }
+    .app-nav a, .filter, .role-button, .stats-action, .counter-pick, .draft-pick input, .draft-pick .portrait img { transition: none; }
   }
   @media (max-width: 780px) {
     .shell { padding: 17px 17px; }
@@ -347,7 +398,7 @@
     .app-nav a, .draft-option, .draft-pick input, .draft-role,
     .player-lookup button, .stats-action { min-height: 44px; }
     .app-nav a { display: grid; place-items: center; }
-    .search input, .draft-pick input, .stats-lookup input, #home-view select { font-size: 16px; }
+    .search input, .draft-pick input, .stats-lookup input, #home-view select, #live-region { font-size: 16px; }
   }
   @media (max-width: 480px) {
     .top { display: grid; grid-template-columns: 1fr auto; }
@@ -358,18 +409,21 @@
 </style>
 </head>
 <body>
+<div class="ascii-field" aria-hidden="true"></div>
 <main class="shell">
   <header class="top">
     <span class="identity"><span class="prompt" aria-hidden="true">[&gt;_]</span>RIFT LAB</span>
     <nav class="app-nav" aria-label="Rift Lab">
-      <a href="#home" id="home-link">My stats</a>
+      <a href="#home" id="home-link">My Stats</a>
+      <a href="#live" id="live-link">Live Match</a>
       <a href="#draft" id="draft-link">Champ Select</a>
       <a href="#champions" id="champions-link">Champions</a>
+      <a href="#account" id="account-link">Account</a>
     </nav>
     <span id="patch-label"></span>
   </header>
 
-  <div id="home-view">
+  <div class="app-view" id="home-view">
     <section class="hero dash-hero" aria-labelledby="player-name">
       <div class="player">
         <span id="player-icon"></span>
@@ -449,7 +503,26 @@
     <p class="dashboard-note" id="dashboard-provenance"></p>
   </div>
 
-  <div id="draft-view" hidden>
+  <section class="app-view" id="live-view" aria-labelledby="live-title" hidden>
+    <header class="hero hero-copy live-header">
+      <h1 id="live-title">Live Match</h1>
+      <p>Check an active game for team picks, bans, summoner spells, and rune pages.</p>
+    </header>
+    <form class="player-lookup" id="live-lookup" aria-label="Live match lookup">
+      <div class="stats-lookup"><label class="data-subtitle" for="live-riot-id">Player Riot ID</label>
+        <input id="live-riot-id" placeholder="GameName#TAG" autocomplete="off" spellcheck="false" required>
+      </div>
+      <label class="data-subtitle" for="live-region">Region <select id="live-region"></select></label>
+      <button class="filter" id="live-submit" type="submit">Check live match</button>
+    </form>
+    <p class="live-meta" id="live-status" role="status"></p>
+    <div id="live-result" hidden>
+      <p class="live-meta" id="live-meta"></p>
+      <div class="live-teams" id="live-teams"></div>
+    </div>
+  </section>
+
+  <div class="app-view" id="draft-view" hidden>
     <section class="hero hero-copy draft-hero" aria-labelledby="draft-title">
       <div><h1 id="draft-title">Champ Select</h1><p>Type at least two letters to find a champion. Select your role to compare counters.</p></div>
       <button type="button" class="filter" id="clear-draft">Clear draft</button>
@@ -477,7 +550,7 @@
     <p class="dashboard-note">Team snapshots use champion kit traits. Builds and how the fight starts can change the read.</p>
   </div>
 
-  <div id="champions-view" hidden>
+  <div class="app-view" id="champions-view" hidden>
   <section class="hero" aria-labelledby="title">
     <div class="hero-copy">
       <h1 id="title">Champion catalogue</h1>
@@ -527,6 +600,18 @@
   </div>
   </div>
 
+  <section class="app-view" id="account-view" aria-labelledby="account-title" hidden>
+    <div class="hero hero-copy account-card">
+      <h1 id="account-title">Account</h1>
+      <p id="account-status" role="status">Checking your session…</p>
+      <p id="account-email" hidden></p>
+      <div class="account-actions">
+        <a class="filter" id="account-sign-in" href="/signin-with-chatgpt?return_to=%2F%23account" target="_top" hidden>Continue with ChatGPT</a>
+        <a class="filter" id="account-sign-out" href="/signout-with-chatgpt?return_to=%2Flogin" target="_top" hidden>Sign out</a>
+      </div>
+    </div>
+  </section>
+
   <footer class="status">
     <span class="keyboard-hint" id="catalogue-hint" hidden>/ search &nbsp;·&nbsp; ↑ ↓ browse &nbsp;·&nbsp; Enter open</span>
     <a href="https://www.leagueoflegends.com/en-au/news/game-updates/league-of-legends-patch-26-23-notes/" id="patch-notes">Riot patch notes ↗</a>
@@ -570,7 +655,7 @@
 
   function portrait(champion, loading) {
     const frame = document.createElement("span");
-    frame.className = "portrait";
+    frame.className = champion.id ? "portrait champion-portrait" : "portrait";
     frame.setAttribute("aria-hidden", "true");
 
     const fallback = document.createElement("span");
@@ -1046,7 +1131,6 @@
   const playerKey = (riotId, region) => region + "/" + riotId.toLowerCase();
   const savedPlayers = new Map([[playerKey(ownPlayer.riotId, ownRegion), ownPlayer]]);
   let lookupVersion = 0;
-
   function parseRiotId(riotId) {
     if (typeof riotId !== "string") return null;
     const pieces = riotId.split("#").map((part) => part.trim());
@@ -1085,10 +1169,11 @@
     element("show-own-player").hidden = playerKey(player.riotId, player.region.toLowerCase()) === playerKey(ownPlayer.riotId, ownRegion);
   }
 
-  function setLookupStatus(message) {
+  function setLookupStatus(message, refreshing = false) {
     const status = element("lookup-status");
     status.hidden = !message;
     status.textContent = message;
+    element("refresh-stats").setAttribute("aria-busy", String(refreshing));
   }
 
   async function loadPlayer(riotId, region, refresh = false) {
@@ -1104,7 +1189,7 @@
         : "No saved stats for this player. Import a stats snapshot to view it here.");
       return;
     }
-    setLookupStatus("Loading " + riotId + "…");
+    setLookupStatus("Loading " + riotId + "…", refresh);
     try {
       const params = new URLSearchParams({ riotId, region });
       const response = await fetch(statsApi + "?" + params, { cache: "no-store" });
@@ -1568,18 +1653,164 @@
     renderComp("enemies", enemies, allies);
   }
 
+  function renderLiveMatch(game) {
+    const clock = Number.isFinite(game.elapsedSeconds)
+      ? durationLabel(game.elapsedSeconds) + " game clock at check" : "Game clock unavailable";
+    const checked = new Date(game.checkedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    element("live-meta").textContent = [game.riotId, game.region, game.queue, game.map, clock, "Checked " + checked].join(" · ");
+    const groups = new Map();
+    for (const entry of game.participants) {
+      if (!groups.has(entry.teamId)) groups.set(entry.teamId, []);
+      groups.get(entry.teamId).push(entry);
+    }
+    const teamIds = [...groups.keys()].sort((a, b) => a - b);
+    const standardSides = teamIds.length === 2 && groups.has(100) && groups.has(200);
+    const panels = teamIds.map((id, index) => {
+      const entries = groups.get(id);
+      const section = document.createElement("section");
+      section.className = "live-team";
+      if (standardSides) section.dataset.side = id === 100 ? "blue" : "red";
+      const heading = document.createElement("h2");
+      heading.textContent = standardSides ? (id === 100 ? "Blue side" : "Red side") : "Team " + (index + 1);
+      section.append(heading);
+      const bans = game.bans.filter((ban) => ban.teamId === id);
+      if (bans.length) {
+        const line = document.createElement("p");
+        line.className = "live-meta";
+        line.textContent = "Bans · " + bans.map((ban) => ban.champion).join(", ");
+        section.append(line);
+      }
+      const picks = entries.map((entry) => ({ champion: championsByName.get(normalize(entry.champion)) }));
+      if (picks.length === 5 && picks.every(({ champion }) => champion)) {
+        const { damage } = compRead(picks, []);
+        const line = document.createElement("p");
+        line.className = "live-meta";
+        line.textContent = "Champion kit profile · " + damage;
+        section.append(line, compChart(picks));
+      }
+      for (const entry of entries) {
+        const article = document.createElement("article");
+        article.className = "live-card";
+        article.dataset.self = entry.self;
+        const title = document.createElement("h3");
+        title.append(championCell(entry.champion));
+        if (entry.self) title.append(" · Selected player");
+        const spells = document.createElement("p");
+        spells.textContent = entry.spells.join(" · ") || "Summoner spells unavailable";
+        article.append(title, spells);
+        if (entry.runes.length || entry.runeTrees.length) {
+          const details = document.createElement("details");
+          const label = document.createElement("summary");
+          label.textContent = entry.runes[0] ?? "Rune page";
+          const runes = document.createElement("p");
+          runes.textContent = [entry.runeTrees.join(" / "), entry.runes.join(", ")].filter(Boolean).join(" · ");
+          details.append(label, runes);
+          article.append(details);
+        }
+        section.append(article);
+      }
+      return section;
+    });
+    element("live-teams").replaceChildren(...panels);
+    element("live-result").hidden = false;
+  }
+
+  function setupLiveMatch() {
+    const input = element("live-riot-id");
+    const region = element("live-region");
+    const status = element("live-status");
+    const button = element("live-submit");
+    input.value = ownPlayer.riotId;
+    for (const [code, label] of Object.entries(playerRegions)) region.append(new Option(label, code));
+    region.value = ownRegion;
+    if (!statsApi) {
+      button.disabled = true;
+      status.textContent = "Live Match is available on the hosted Rift Lab site.";
+    }
+    element("live-lookup").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (button.disabled) return;
+      const riotId = parseRiotId(input.value);
+      if (!riotId) {
+        input.setAttribute("aria-invalid", "true");
+        input.focus();
+        status.textContent = "Enter both parts of the Riot ID, like GameName#TAG.";
+        return;
+      }
+      const params = new URLSearchParams({ riotId, region: region.value });
+      input.removeAttribute("aria-invalid");
+      button.disabled = input.disabled = region.disabled = true;
+      element("live-result").hidden = true;
+      status.textContent = "Checking for an active match…";
+      try {
+        const response = await fetch("/api/live-match?" + params, { cache: "no-store" });
+        const game = await response.json().catch(() => null);
+        if (!response.ok || !game) throw new Error(game?.error ?? "Couldn’t check for a live match.");
+        if (!game.active) {
+          status.textContent = "No active match found for " + game.riotId + " on " + playerRegions[region.value] +
+            ". Check again once the game starts loading.";
+          return;
+        }
+        status.textContent = game.participants.length ? "" : "Riot found an active game. The roster is currently unavailable.";
+        renderLiveMatch(game);
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        button.disabled = input.disabled = region.disabled = false;
+      }
+    });
+  }
+
+  async function checkAccountSession() {
+    const status = element("account-status");
+    const email = element("account-email");
+    const signIn = element("account-sign-in");
+    const signOut = element("account-sign-out");
+    status.textContent = "Checking your session…";
+    email.hidden = signIn.hidden = signOut.hidden = true;
+    if (!statsApi) {
+      status.textContent = "Sign-in is available on the hosted Rift Lab site.";
+      return;
+    }
+    try {
+      const response = await fetch("/api/session", { cache: "no-store", redirect: "manual" });
+      if (response.status === 401 || response.type === "opaqueredirect") {
+        status.textContent = "Sign in to Rift Lab with your ChatGPT account.";
+        signIn.hidden = false;
+        return;
+      }
+      if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) {
+        throw new Error("Session unavailable");
+      }
+      const session = await response.json();
+      if (session.signedIn !== true) throw new Error("Session unavailable");
+      status.textContent = "Signed in with ChatGPT";
+      email.textContent = session.email ?? "";
+      email.hidden = !session.email;
+      signOut.hidden = false;
+    } catch {
+      status.textContent = "Couldn’t check your session. Reload the page to retry.";
+    }
+  }
+
   function showView() {
     const [route, championId] = location.hash.slice(1).split("/");
     const browse = route === "champions";
     const draftOpen = route === "draft";
-    element("home-view").hidden = browse || draftOpen;
-    const draftView = element("draft-view");
-    if (draftView.hidden && draftOpen) draftView.classList.add("draft-enter");
-    if (!draftOpen) draftView.classList.remove("draft-enter");
-    draftView.hidden = !draftOpen;
+    const liveOpen = route === "live";
+    const accountOpen = route === "account";
+    element("home-view").hidden = browse || draftOpen || liveOpen || accountOpen;
+    const account = element("account-view");
+    const enteringAccount = accountOpen && account.hidden;
+    account.hidden = !accountOpen;
+    element("account-link").setAttribute("aria-current", accountOpen ? "page" : "false");
+    if (enteringAccount) checkAccountSession();
+    element("live-view").hidden = !liveOpen;
+    element("live-link").setAttribute("aria-current", liveOpen ? "page" : "false");
+    element("draft-view").hidden = !draftOpen;
     element("champions-view").hidden = !browse;
     element("catalogue-hint").hidden = !browse;
-    element("home-link").setAttribute("aria-current", browse || draftOpen ? "false" : "page");
+    element("home-link").setAttribute("aria-current", element("home-view").hidden ? "false" : "page");
     element("draft-link").setAttribute("aria-current", draftOpen ? "page" : "false");
     element("champions-link").setAttribute("aria-current", browse ? "page" : "false");
     if (!browse) return;
@@ -1593,7 +1824,31 @@
     if (selected) element("champion-name").focus();
   }
 
+  function setupAsciiRain() {
+    const field = document.querySelector(".ascii-field");
+    const characters = "01+*.:|<>/[]{}#";
+    const streams = document.createDocumentFragment();
+    const count = 32;
+    for (let column = 0; column < count; column++) {
+      const stream = document.createElement("pre");
+      stream.className = "ascii-stream";
+      const duration = 8 + Math.random() * 12;
+      const length = 8 + Math.floor(Math.random() * 15);
+      stream.textContent = Array.from({ length }, () =>
+        characters[Math.floor(Math.random() * characters.length)]).join("\n");
+      stream.style.left = ((column + .15 + Math.random() * .7) / count * 100) + "%";
+      stream.style.setProperty("--rain-speed", duration + "s");
+      stream.style.setProperty("--rain-delay", -(Math.random() * duration) + "s");
+      stream.style.setProperty("--rain-static-y", (Math.random() * 85) + "vh");
+      stream.style.setProperty("--rain-opacity", (.16 + Math.random() * .19).toFixed(2));
+      streams.append(stream);
+    }
+    field.append(streams);
+  }
+
+  setupAsciiRain();
   setupDashboard();
+  setupLiveMatch();
   setupDraft();
   window.addEventListener("hashchange", showView);
   showView();
