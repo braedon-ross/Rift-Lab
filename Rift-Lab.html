@@ -272,7 +272,25 @@
   .skin-card button { justify-self: start; }
   .profile-form { display: grid; gap: 8px; }
   .profile-form input { width: 100%; min-width: 0; font-size: 16px; color: var(--strong); background: var(--surface); border: 1px solid var(--border); border-radius: var(--control-radius); padding: 8px; }
+  .profile-form textarea { display: block; width: 100%; min-height: 75px; resize: vertical; font: inherit; font-size: 16px; color: var(--strong); background: var(--surface); border: 1px solid var(--border); border-radius: var(--control-radius); padding: 8px; }
   .profile-form button { justify-self: start; }
+  .profile-mains-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 118px), 1fr)); gap: 6px; border: 0; margin: 0; padding: 0; }
+  .profile-mains-fields legend { margin-bottom: 4px; }
+  .main-slot { min-width: 0; display: grid; gap: 5px; }
+  .main-slot-clear { justify-self: start; min-height: 32px; }
+  .profile-discoverable { display: flex; align-items: center; min-height: 44px; gap: 8px; font-size: .875rem; }
+  .profile-discoverable input { width: auto; accent-color: var(--accent); }
+  .profile-showcase { margin-top: 14px; }
+  .profile-bio { color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .profile-showcase h3 { margin: 12px 0 7px; font-size: .875rem; }
+  .profile-mains { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0; list-style: none; }
+  .profile-mains li { border: 1px solid var(--border); border-radius: var(--control-radius); padding: 5px 8px; }
+  .profile-directory { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 10px; }
+  .profile-directory summary { cursor: pointer; font-weight: 700; margin-bottom: 8px; }
+  .profile-results { list-style: none; padding: 0; margin: 8px 0 0; }
+  .profile-results li { display: flex; align-items: center; gap: 9px; border-top: 1px solid var(--border); padding: 8px 0; }
+  .profile-results img { width: 36px; aspect-ratio: 1; object-fit: cover; object-position: center 26%; border-radius: 5px; }
+  .profile-results small { display: block; color: var(--muted); }
   .profile-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .profile-wishlist { margin-top: 14px; }
   .wish-list { list-style: none; margin: 10px 0 0; padding: 0; }
@@ -306,6 +324,11 @@
   .art-option span { padding: 3px; overflow-wrap: anywhere; }
   .art-option[aria-pressed="true"] { border-color: var(--accent); }
   .art-option:disabled { opacity: .64; cursor: default; }
+  .champion-chooser-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 88px), 1fr)); gap: 7px; }
+  .champion-chooser-option { display: grid; place-items: center; align-content: start; gap: 4px; padding: 6px 3px; overflow-wrap: anywhere; }
+  .champion-chooser-option .portrait { --portrait-size: 41px; }
+  .champion-chooser-option:disabled { opacity: .55; cursor: default; }
+  .art-dialog #profile-art-back { margin-bottom: 8px; }
   .profile-hero { position: relative; isolation: isolate; overflow: hidden; }
   .profile-banner {
     position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%;
@@ -316,11 +339,39 @@
     content: ""; position: absolute; z-index: -1; inset: 0;
     background: linear-gradient(90deg, #0d0d0de8, #0d0d0d15 94%), linear-gradient(0deg, #0d0d0def, transparent 85%);
   }
-  .profile-heading { display: flex; align-items: center; gap: 14px; min-width: 0; }
-  .profile-view-link { margin: 0 0 10px calc(clamp(52px, 9vw, 84px) + 14px); font-size: .875rem; }
-  .profile-heading h1 { overflow-wrap: anywhere; margin-bottom: 0; font-size: clamp(1.8rem, 5vw, 3.8rem); }
-  .profile-heading p { margin-top: 6px; }
-  .profile-avatar { width: clamp(52px, 9vw, 84px); aspect-ratio: 1; object-fit: cover; object-position: center 26%; flex: none; border: 2px solid var(--accent); border-radius: var(--radius); }
+  .profile-header-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(9px, 2vw, 16px); }
+  .profile-header-body:has(.profile-avatar:not([hidden])) { grid-template-columns: clamp(72px, 20vw, 160px) minmax(0, 1fr); }
+  .profile-header-copy { min-width: 0; }
+  .profile-header-copy #profile-actions { margin-top: 0; }
+  .profile-view-link { margin: 0 0 9px; font-size: .875rem; }
+  .profile-header-copy h1 { overflow-wrap: anywhere; margin-bottom: 0; font-size: clamp(1.7rem, 5vw, 3.8rem); }
+  .profile-header-copy p { margin-top: 6px; }
+  .profile-avatar-frame { position: relative; align-self: stretch; }
+  .profile-avatar-frame:has(.profile-avatar[hidden]) { display: none; }
+  .profile-avatar { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 26%; border: 2px solid var(--accent); border-radius: var(--radius); }
+  .profile-hero .profile-flair { color: var(--accent); font-size: .875rem; font-weight: 700; }
+  .profile-signature { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+  .profile-signature[data-entrance="hextech"] { --signature: #8ef0ff; }
+  .profile-signature[data-entrance="void"] { --signature: #d3a2ff; }
+  .profile-signature[data-entrance="poro"] { --signature: #ffb7d8; }
+  .signature-spark {
+    position: absolute; left: 50%; top: 62%; margin: 0;
+    color: var(--signature); text-shadow: 0 0 12px var(--signature);
+    font-size: var(--spark-size); line-height: 1; opacity: 0;
+    animation: signature-burst 950ms cubic-bezier(.15,.7,.4,1) var(--spark-delay) both;
+  }
+  .signature-glow {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 50% 62%, color-mix(in srgb, var(--signature) 30%, transparent), transparent 64%);
+    animation: signature-glow 900ms ease-out both;
+  }
+  @keyframes signature-burst {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(.25); }
+    25% { opacity: .95; }
+    100% { opacity: 0; transform: translate(var(--spark-x), var(--spark-y)) scale(.75) rotate(var(--spark-rotation)); }
+  }
+  @keyframes signature-glow { 0%, 100% { opacity: 0; } 28% { opacity: .7; } }
+  @media (prefers-reduced-motion: reduce) { .signature-spark, .signature-glow { animation: none; } }
   .profile-form select {
     display: block; width: 100%; margin-top: 4px; padding: 8px; border: 1px solid var(--border);
     border-radius: var(--control-radius); background: var(--surface); color: var(--strong); font: inherit; font-size: 16px;
@@ -868,12 +919,22 @@
   <section class="app-view" id="profile-view" aria-labelledby="profile-title" hidden>
     <header class="hero hero-copy profile-hero">
       <img class="profile-banner" id="profile-banner" alt="" hidden>
-      <div class="profile-view-link" id="profile-view-link" hidden></div>
-      <div class="profile-heading">
-        <img class="profile-avatar" id="profile-avatar" alt="" hidden>
-        <div><h1 id="profile-title">Profile</h1><p id="profile-identity" hidden></p></div>
+      <div class="profile-signature" id="profile-signature" aria-hidden="true"></div>
+      <div class="profile-header-body">
+        <div class="profile-avatar-frame" id="profile-avatar-frame" hidden>
+          <img class="profile-avatar" id="profile-avatar" alt="" hidden>
+        </div>
+        <div class="profile-header-copy">
+          <div class="profile-view-link" id="profile-view-link" hidden></div>
+          <h1 id="profile-title">Profile</h1>
+          <p class="profile-flair" id="profile-flair" hidden></p>
+          <p id="profile-identity" hidden></p>
+          <div class="profile-actions">
+            <div class="profile-actions" id="profile-actions"></div>
+            <button class="filter" id="profile-entrance-play" type="button" hidden>Play entrance</button>
+          </div>
+        </div>
       </div>
-      <div class="profile-actions" id="profile-actions"></div>
     </header>
     <p class="live-meta" id="profile-status" role="status"></p>
     <div class="profile-grid" id="profile-owner" hidden>
@@ -882,11 +943,32 @@
         <div class="data-inner">
           <form class="profile-form" id="profile-edit">
             <label class="data-subtitle">Display name <input id="profile-name-input" maxlength="32" required></label>
+            <label class="data-subtitle">Bio <textarea id="profile-bio-input" maxlength="180" rows="3" placeholder="A little about how you play"></textarea></label>
+            <label class="data-subtitle">Summoner title
+              <select id="profile-flair-select">
+                <option value="">No title</option><option value="ward-enjoyer">Ward Enjoyer</option>
+                <option value="last-game">One Last Game</option><option value="poro-parent">Poro Parent</option>
+                <option value="objective-gremlin">Objective Gremlin</option><option value="river-taxi">River Taxi</option>
+              </select>
+            </label>
+            <label class="data-subtitle">Signature entrance
+              <select id="profile-entrance-select">
+                <option value="">No entrance</option><option value="hextech">Hextech Pulse</option>
+                <option value="void">Void Rift</option><option value="poro">Poro Party</option>
+              </select>
+            </label>
+            <fieldset class="profile-mains-fields" id="profile-mains-fields">
+              <legend class="data-subtitle">Champion mains</legend>
+              <div class="main-slot"><button type="button" class="filter art-control" data-main-pick="0" aria-haspopup="dialog">Choose main 1</button><button type="button" class="filter main-slot-clear" data-main-clear="0" hidden>Clear</button></div>
+              <div class="main-slot"><button type="button" class="filter art-control" data-main-pick="1" aria-haspopup="dialog">Choose main 2</button><button type="button" class="filter main-slot-clear" data-main-clear="1" hidden>Clear</button></div>
+              <div class="main-slot"><button type="button" class="filter art-control" data-main-pick="2" aria-haspopup="dialog">Choose main 3</button><button type="button" class="filter main-slot-clear" data-main-clear="2" hidden>Clear</button></div>
+            </fieldset>
             <label class="data-subtitle">Riot ID for gifting <input id="profile-riot-input" maxlength="64" placeholder="GameName#TAG" autocomplete="off" spellcheck="false"></label>
             <div class="art-controls">
               <button class="filter art-control" id="profile-avatar-pick" type="button" aria-haspopup="dialog"><img alt="" hidden><span>Change profile picture<small></small></span></button>
               <button class="filter art-control" id="profile-banner-pick" type="button" aria-haspopup="dialog"><img alt="" hidden><span>Change banner<small></small></span></button>
             </div>
+            <label class="profile-discoverable"><input id="profile-discoverable" type="checkbox"> List me in the profile directory</label>
             <button class="filter" type="submit">Save profile</button>
           </form>
           <p class="account-help">Accepted friends can see your wishlist and the Riot ID you choose to share.</p>
@@ -900,9 +982,26 @@
             <button class="filter" type="submit">Open profile</button>
           </form>
           <ul class="friend-list" id="profile-friends"></ul>
+          <details class="profile-directory">
+            <summary>Find Rift Lab profiles</summary>
+            <form class="profile-form" id="profile-directory-search">
+              <label class="data-subtitle">Display name <input id="profile-directory-input" maxlength="32" placeholder="Search or leave blank to browse"></label>
+              <button class="filter" type="submit">Search directory</button>
+            </form>
+            <p class="account-help" id="profile-directory-status" role="status"></p>
+            <ul class="profile-results" id="profile-directory-results"></ul>
+          </details>
         </div>
       </section>
     </div>
+    <section class="data-panel profile-showcase" id="profile-showcase" aria-labelledby="profile-showcase-title" hidden>
+      <header class="bar"><h2 id="profile-showcase-title">About</h2></header>
+      <div class="data-inner">
+        <p class="profile-bio" id="profile-bio"></p>
+        <h3 id="profile-mains-title">Champion mains</h3>
+        <ul class="profile-mains" id="profile-mains"></ul>
+      </div>
+    </section>
     <section class="data-panel profile-wishlist" id="profile-wishlist" aria-labelledby="profile-wishlist-title" hidden>
       <header class="bar"><h2 id="profile-wishlist-title">Skin wishlist</h2></header>
       <div class="data-inner">
@@ -917,11 +1016,18 @@
       <h2 id="profile-art-title">Choose artwork</h2>
       <form method="dialog"><button class="filter" type="submit">Close</button></form>
     </div>
-    <div class="profile-form">
-      <label class="data-subtitle">Champion <select id="profile-art-champion"></select></label>
+    <div id="profile-champion-picker">
+      <div class="profile-form">
+        <label class="data-subtitle">Find a champion <input id="profile-champion-search" type="search" autocomplete="off" spellcheck="false"></label>
+      </div>
+      <p id="profile-champion-empty" class="account-help" role="status" hidden>No champions match your search.</p>
+      <div class="champion-chooser-grid" id="profile-champion-options"></div>
     </div>
-    <p id="profile-art-status" class="account-help" role="status"></p>
-    <div class="art-options" id="profile-art-options"></div>
+    <div id="profile-art-gallery" hidden>
+      <button type="button" class="filter" id="profile-art-back">Back to champions</button>
+      <p id="profile-art-status" class="account-help" role="status"></p>
+      <div class="art-options" id="profile-art-options"></div>
+    </div>
   </dialog>
 
   <footer class="status">
@@ -1019,11 +1125,15 @@
   let socialState;
   let socialRequest;
   let profileVersion = 0;
+  let signatureTimer;
+  const signatureGlyphs = { hextech: ["+", "✦", "◈"], void: ["◈", "·", "✦"], poro: ["♥", "♡", "·"] };
   const profileArt = new Map();
   const profileArtNames = new Map();
   const profileArtSelection = { avatar: "Ashe", banner: "Ashe" };
+  const profileMainSelection = ["", "", ""];
   let artPickerKind = "avatar";
   let artPickerRequest = 0;
+  let mainPickerSlot = null;
   const championReferenceRequests = new Map();
   let referenceChampionId;
   let referenceRequest = 0;
@@ -2383,9 +2493,11 @@
     });
   }
 
-  async function socialApi({ code, action, ...fields } = {}) {
-    const query = code && !action ? "?" + new URLSearchParams({ profile: code }) : "";
-    const response = await fetch("/api/social" + query, action ? {
+  async function socialApi({ code, action, search, ...fields } = {}) {
+    const query = new URLSearchParams();
+    if (code && !action) query.set("profile", code);
+    if (typeof search === "string") query.set("search", search);
+    const response = await fetch("/api/social" + (query.size ? "?" + query : ""), action ? {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, code, ...fields }),
     } : { cache: "no-store" });
     const data = await response.json().catch(() => null);
@@ -2545,6 +2657,81 @@
     return link;
   }
 
+  function renderProfileShowcase(profile) {
+    const bio = element("profile-bio");
+    bio.textContent = profile.bio ?? "";
+    bio.hidden = !profile.bio;
+    const picks = (profile.mains ?? []).map((id) => championById.get(id)).filter(Boolean);
+    const mains = element("profile-mains");
+    mains.replaceChildren(...picks.map((champion) => {
+      const row = document.createElement("li");
+      row.append(championCell(champion.name));
+      return row;
+    }));
+    mains.hidden = element("profile-mains-title").hidden = !picks.length;
+    element("profile-showcase").hidden = !profile.bio && !picks.length;
+  }
+
+  function renderMainSlots() {
+    const fields = element("profile-mains-fields");
+    fields.querySelectorAll("[data-main-pick]").forEach((pick, index) => {
+      const champion = championById.get(profileMainSelection[index]);
+      const clear = fields.querySelector('[data-main-clear="' + index + '"]');
+      clear.hidden = !champion;
+      pick.setAttribute("aria-label", champion ? "Change main " + (index + 1) + ": " + champion.name : "Choose main " + (index + 1));
+      if (champion) {
+        clear.setAttribute("aria-label", "Clear " + champion.name + " from mains");
+        pick.replaceChildren(portrait(champion, "eager"), champion.name);
+      } else pick.textContent = "Choose main " + (index + 1);
+    });
+  }
+
+  function renderChampionPicker() {
+    const search = element("profile-champion-search");
+    const searchKey = (value) => normalize(value).replace(/[^a-z0-9]/g, "");
+    const needle = searchKey(search.value);
+    const matching = champions.filter((champion) => searchKey(champion.name).includes(needle));
+    const previous = mainPickerSlot === null
+      ? profileArt.get(profileArtwork(profileArtSelection[artPickerKind], artPickerKind).key)?.id
+      : profileMainSelection[mainPickerSlot];
+    const options = matching.map((champion) => {
+      const control = button("", "filter champion-chooser-option");
+      control.append(portrait(champion, "lazy"), champion.name);
+      control.setAttribute("aria-pressed", String(champion.id === previous));
+      control.disabled = mainPickerSlot !== null && profileMainSelection.some((id, index) =>
+        id === champion.id && index !== mainPickerSlot);
+      control.onclick = () => {
+        if (mainPickerSlot !== null) {
+          profileMainSelection[mainPickerSlot] = champion.id;
+          renderMainSlots();
+          element("profile-art-dialog").close();
+          return;
+        }
+        element("profile-champion-picker").hidden = true;
+        element("profile-art-gallery").hidden = false;
+        element("profile-art-title").textContent = champion.name + (artPickerKind === "avatar" ? " · Profile pictures" : " · Banners");
+        element("profile-art-back").focus();
+        renderArtworkPicker(championReferenceSource(champion).key);
+      };
+      return control;
+    });
+    element("profile-champion-options").replaceChildren(...options);
+    element("profile-champion-empty").hidden = options.length > 0;
+  }
+
+  function showChampionPicker(resetSearch = false) {
+    ++artPickerRequest;
+    const search = element("profile-champion-search");
+    if (resetSearch) search.value = "";
+    element("profile-art-gallery").hidden = true;
+    element("profile-champion-picker").hidden = false;
+    element("profile-art-title").textContent = mainPickerSlot !== null
+      ? "Choose main " + (mainPickerSlot + 1)
+      : artPickerKind === "avatar" ? "Choose a champion for your picture" : "Choose a champion for your banner";
+    renderChampionPicker();
+    search.focus();
+  }
+
   function splashArt(champion, number) {
     return "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/" + champion + "_" + number + ".jpg";
   }
@@ -2574,12 +2761,63 @@
   function showProfileArt(avatarKey, bannerKey) {
     const avatar = element("profile-avatar");
     const banner = element("profile-banner");
+    const frame = element("profile-avatar-frame");
+    frame.hidden = !avatarKey || !bannerKey;
     if (!avatarKey || !bannerKey) {
       avatar.hidden = banner.hidden = true;
       return;
     }
     setArtImage(avatar, profileArtwork(avatarKey, "avatar"));
     setArtImage(banner, profileArtwork(bannerKey, "banner"));
+  }
+
+  function showProfilePersonality(flair, entrance) {
+    const title = element("profile-flair");
+    const titleOptions = [...element("profile-flair-select").options];
+    title.textContent = flair ? titleOptions.find((option) => option.value === flair)?.textContent ?? "" : "";
+    title.hidden = !title.textContent;
+    const play = element("profile-entrance-play");
+    const effects = [...element("profile-entrance-select").options];
+    const effect = Object.hasOwn(signatureGlyphs, entrance ?? "") ? effects.find((option) => option.value === entrance) : null;
+    play.dataset.entrance = effect?.value ?? "";
+    play.textContent = effect ? "Play " + effect.textContent : "Play entrance";
+    play.hidden = !effect;
+  }
+
+  function resetProfileEntrance() {
+    clearTimeout(signatureTimer);
+    element("profile-signature").replaceChildren();
+  }
+
+  function playProfileEntrance() {
+    const play = element("profile-entrance-play");
+    const kind = play.dataset.entrance;
+    if (!Object.hasOwn(signatureGlyphs, kind)) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      element("profile-status").textContent = play.textContent.replace(/^Play /, "") + " is selected. Motion is disabled.";
+      return;
+    }
+    resetProfileEntrance();
+    const layer = element("profile-signature");
+    layer.dataset.entrance = kind;
+    const glow = document.createElement("span");
+    glow.className = "signature-glow";
+    layer.append(glow);
+    const glyphs = signatureGlyphs[kind];
+    for (let index = 0; index < 14; index++) {
+      const spark = document.createElement("span");
+      const angle = index / 14 * Math.PI * 2;
+      const distance = 75 + (index % 4) * 28;
+      spark.className = "signature-spark";
+      spark.textContent = glyphs[index % glyphs.length];
+      spark.style.setProperty("--spark-x", Math.cos(angle) * distance + "px");
+      spark.style.setProperty("--spark-y", Math.sin(angle) * distance * .72 + "px");
+      spark.style.setProperty("--spark-size", 13 + (index % 5) * 4 + "px");
+      spark.style.setProperty("--spark-rotation", (index % 2 ? -1 : 1) * 30 + "deg");
+      spark.style.setProperty("--spark-delay", index % 4 * 32 + "ms");
+      layer.append(spark);
+    }
+    signatureTimer = setTimeout(resetProfileEntrance, 1100);
   }
 
   function updateArtworkControls() {
@@ -2591,8 +2829,7 @@
     }
   }
 
-  async function renderArtworkPicker() {
-    const key = element("profile-art-champion").value;
+  async function renderArtworkPicker(key) {
     const target = element("profile-art-options");
     const status = element("profile-art-status");
     const kind = artPickerKind;
@@ -2648,11 +2885,14 @@
     title.textContent = "Profile";
     identity.hidden = true;
     showProfileArt();
+    showProfilePersonality();
+    resetProfileEntrance();
     viewLink.hidden = true;
     viewLink.replaceChildren();
     actions.replaceChildren();
     element("profile-owner").hidden = true;
     element("profile-wishlist").hidden = true;
+    element("profile-showcase").hidden = true;
     status.textContent = "Loading profile…";
     try {
       const data = code ? await socialApi({ code }) : await ownSocialProfile(true);
@@ -2662,12 +2902,19 @@
       title.textContent = profile?.name ?? "Create your profile";
       status.textContent = "";
       if (own && code) {
-        actions.append(profileLink("", "Edit my profile"));
+        viewLink.append(profileLink("", "Edit my profile"));
+        viewLink.hidden = false;
       }
       if (!code) {
         element("profile-owner").hidden = false;
         element("profile-name-input").value = profile?.name ?? "";
         element("profile-riot-input").value = profile?.riotId ?? "";
+        element("profile-bio-input").value = profile?.bio ?? "";
+        element("profile-flair-select").value = profile?.flair ?? "";
+        element("profile-entrance-select").value = profile?.entrance ?? "";
+        element("profile-discoverable").checked = profile?.discoverable ?? false;
+        profileMainSelection.forEach((_, index) => { profileMainSelection[index] = profile?.mains?.[index] ?? ""; });
+        renderMainSlots();
         profileArtSelection.avatar = profileArtwork(profile?.avatar, "avatar").value;
         profileArtSelection.banner = profileArtwork(profile?.banner, "banner").value;
         updateArtworkControls();
@@ -2687,6 +2934,8 @@
       }
       if (!profile) return;
       showProfileArt(profile.avatar, profile.banner);
+      showProfilePersonality(profile.flair, profile.entrance);
+      renderProfileShowcase(profile);
       if (profile.riotId) {
         identity.textContent = profile.riotId;
         identity.hidden = false;
@@ -2722,34 +2971,54 @@
   }
 
   function setupProfiles() {
-    const select = element("profile-art-champion");
     const dialog = element("profile-art-dialog");
     for (const champion of champions) {
       const { key } = championReferenceSource(champion);
       profileArt.set(key, champion);
-      select.append(new Option(champion.name, key));
     }
+    const mains = element("profile-mains-fields");
+    const flair = element("profile-flair-select");
+    const entrance = element("profile-entrance-select");
+    const previewPersonality = () => showProfilePersonality(flair.value, entrance.value);
+    flair.addEventListener("change", previewPersonality);
+    entrance.addEventListener("change", previewPersonality);
+    element("profile-entrance-play").addEventListener("click", playProfileEntrance);
+    mains.querySelectorAll("[data-main-pick]").forEach((pick, index) => {
+      pick.addEventListener("click", () => {
+        mainPickerSlot = index;
+        dialog.showModal();
+        showChampionPicker(true);
+      });
+      mains.querySelector('[data-main-clear="' + index + '"]').addEventListener("click", () => {
+        profileMainSelection[index] = "";
+        renderMainSlots();
+        pick.focus();
+      });
+    });
     for (const kind of ["avatar", "banner"]) {
       element("profile-" + kind + "-pick").addEventListener("click", () => {
+        mainPickerSlot = null;
         artPickerKind = kind;
-        element("profile-art-title").textContent = kind === "avatar" ? "Choose a profile picture" : "Choose a banner";
-        select.value = profileArtwork(profileArtSelection[kind], kind).key;
         dialog.showModal();
-        renderArtworkPicker();
+        showChampionPicker(true);
       });
     }
-    select.addEventListener("change", renderArtworkPicker);
+    element("profile-champion-search").addEventListener("input", renderChampionPicker);
+    element("profile-art-back").addEventListener("click", () => showChampionPicker());
     dialog.addEventListener("close", () => { ++artPickerRequest; });
     element("profile-edit").addEventListener("submit", async (event) => {
       event.preventDefault();
-      const submit = event.currentTarget.querySelector("button");
+      const submit = event.currentTarget.querySelector('button[type="submit"]');
       const status = element("profile-status");
       submit.disabled = true;
       try {
         const avatar = profileArtwork(profileArtSelection.avatar, "avatar");
         const banner = profileArtwork(profileArtSelection.banner, "banner");
         await socialApi({ action: "profile", name: element("profile-name-input").value, riotId: element("profile-riot-input").value,
-          avatar: avatar.value, avatarVersion: avatar.version, banner: banner.value, bannerVersion: banner.version });
+          avatar: avatar.value, avatarVersion: avatar.version, banner: banner.value, bannerVersion: banner.version,
+          bio: element("profile-bio-input").value, mains: profileMainSelection.filter(Boolean),
+          flair: flair.value, entrance: entrance.value,
+          discoverable: element("profile-discoverable").checked });
         if (location.hash === "#profile") loadProfile();
       } catch (error) {
         status.textContent = error.message;
@@ -2763,6 +3032,40 @@
       const code = input.match(/(?:^|#profile\/)([a-f0-9]{32})$/)?.[1];
       if (code) location.hash = "#profile/" + code;
       else element("profile-status").textContent = "Paste a Rift Lab profile link or code.";
+    });
+    element("profile-directory-search").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const submit = event.currentTarget.querySelector("button");
+      const status = element("profile-directory-status");
+      const list = element("profile-directory-results");
+      submit.disabled = true;
+      status.textContent = "Searching profiles…";
+      list.replaceChildren();
+      try {
+        const { profiles } = await socialApi({ search: element("profile-directory-input").value.trim() });
+        status.textContent = profiles.length ? "" : "No matching profiles have opted into the directory.";
+        list.replaceChildren(...profiles.map((profile) => {
+          const row = document.createElement("li");
+          const image = document.createElement("img");
+          image.alt = "";
+          image.loading = "lazy";
+          setArtImage(image, profileArtwork(profile.avatar, "avatar"));
+          const details = document.createElement("div");
+          details.append(profileLink(profile.code, profile.name));
+          const names = (profile.mains ?? []).map((id) => championById.get(id)?.name).filter(Boolean);
+          if (names.length) {
+            const mains = document.createElement("small");
+            mains.textContent = names.join(" · ");
+            details.append(mains);
+          }
+          row.append(image, details);
+          return row;
+        }));
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        submit.disabled = false;
+      }
     });
   }
 

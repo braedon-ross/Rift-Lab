@@ -2,6 +2,8 @@ const profileCodePattern = /^[a-f0-9]{32}$/;
 const skinChampionPattern = /^[A-Za-z0-9_]{1,40}$/;
 const profileArtPattern = /^([A-Za-z0-9_]{1,40})(?::([1-9][0-9]{0,3}))?$/;
 const skinVersionPattern = /^\d{1,3}\.\d{1,3}\.\d{1,3}$/;
+const profileFlairs = new Set(["", "ward-enjoyer", "last-game", "poro-parent", "objective-gremlin", "river-taxi"]);
+const profileEntrances = new Set(["", "hextech", "void", "poro"]);
 const socialSkinCache = new Map();
 
 async function readSocialBody(request) {
@@ -58,12 +60,14 @@ async function handleSocial(request, url, db, userId) {
   if (!db) return json({ error: "Profiles and wishlists are unavailable on this host." }, 503);
   const statement = (sql, ...values) => db.prepare(sql).bind(...values);
   const relativeTo = (a, b) => a < b ? [a, b] : [b, a];
-  const publicFields = "code, name, riot_id, avatar, banner";
+  const publicFields = "code, name, riot_id, avatar, banner, bio, mains, discoverable, flair, entrance";
   const findProfile = (code) => statement("SELECT user_id, " + publicFields + " FROM social_profiles WHERE code = ?", code).first();
   const own = () => statement("SELECT " + publicFields + " FROM social_profiles WHERE user_id = ?", userId).first();
   const viewProfile = (profile, showRiotId) => ({
     code: profile.code, name: profile.name, riotId: showRiotId ? profile.riot_id : "",
     avatar: profile.avatar, banner: profile.banner,
+    bio: profile.bio, mains: JSON.parse(profile.mains), discoverable: profile.discoverable === 1,
+    flair: profile.flair, entrance: profile.entrance,
   });
   const wishes = async (id) => {
     const { results } = await statement(
@@ -90,6 +94,16 @@ async function handleSocial(request, url, db, userId) {
   const relation = (row) => !row ? "none" : row.accepted ? "friend" : row.requester === userId ? "outgoing" : "incoming";
 
   if (request.method === "GET") {
+    if (url.searchParams.has("search")) {
+      const query = url.searchParams.get("search").trim();
+      if (query.length > 32) return json({ error: "Use up to 32 characters to search profiles." }, 400);
+      const { results } = await statement(
+        `SELECT code, name, avatar, mains FROM social_profiles
+         WHERE discoverable = 1 AND user_id != ? AND instr(lower(name), lower(?)) > 0
+         ORDER BY name COLLATE NOCASE, code LIMIT 30`, userId, query,
+      ).all();
+      return json({ profiles: results.map(({ code, name, avatar, mains }) => ({ code, name, avatar, mains: JSON.parse(mains) })) });
+    }
     const code = url.searchParams.get("profile");
     if (code) {
       if (!profileCodePattern.test(code)) return json({ error: "Enter a valid profile code." }, 400);
@@ -124,19 +138,37 @@ async function handleSocial(request, url, db, userId) {
   if (body.action === "profile") {
     const name = typeof body.name === "string" ? body.name.trim() : "";
     const riot = typeof body.riotId === "string" ? body.riotId.trim() : "";
+    const bio = typeof body.bio === "string" ? body.bio.trim() : null;
+    const mains = body.mains ?? null;
+    const discoverable = typeof body.discoverable === "boolean" ? Number(body.discoverable) : null;
+    const flair = body.flair ?? null;
+    const entrance = body.entrance ?? null;
     if (!name || name.length > 32 || riot.length > 64 || (riot && !/^[^#]+#[^#]+$/.test(riot))) {
       return json({ error: "Enter a display name and, optionally, a Riot ID in GameName#TAG format." }, 400);
+    }
+    if ((bio?.length ?? 0) > 180 || (mains !== null && (!Array.isArray(mains) || mains.length > 3 ||
+        mains.some((id) => typeof id !== "string" || !/^[a-z0-9-]{1,40}$/.test(id)) || new Set(mains).size !== mains.length))) {
+      return json({ error: "Use up to 180 characters for your bio and choose up to three different champions." }, 400);
+    }
+    if ((flair !== null && !profileFlairs.has(flair)) || (entrance !== null && !profileEntrances.has(entrance))) {
+      return json({ error: "Choose an available profile title and entrance." }, 400);
     }
     const { avatar = "Ashe", banner = "Ashe" } = body;
     const artwork = await Promise.all([validProfileArt(avatar, body.avatarVersion), validProfileArt(banner, body.bannerVersion)]);
     if (artwork.includes(false)) {
       return json({ error: "Choose available champion or skin artwork." }, 400);
     }
+    const mainsJson = mains === null ? null : JSON.stringify(mains);
     await statement(
-      `INSERT INTO social_profiles (user_id, code, name, riot_id, avatar, banner) VALUES (?, ?, ?, ?, ?, ?)
+      `INSERT INTO social_profiles (user_id, code, name, riot_id, avatar, banner, bio, mains, discoverable, flair, entrance)
+       VALUES (?, ?, ?, ?, ?, ?, COALESCE(?, ''), COALESCE(?, '[]'), COALESCE(?, 0), COALESCE(?, ''), COALESCE(?, ''))
        ON CONFLICT(user_id) DO UPDATE SET name = excluded.name, riot_id = excluded.riot_id,
-       avatar = excluded.avatar, banner = excluded.banner`,
+       avatar = excluded.avatar, banner = excluded.banner,
+       bio = COALESCE(?, social_profiles.bio), mains = COALESCE(?, social_profiles.mains),
+       discoverable = COALESCE(?, social_profiles.discoverable),
+       flair = COALESCE(?, social_profiles.flair), entrance = COALESCE(?, social_profiles.entrance)`,
       userId, crypto.randomUUID().replaceAll("-", ""), name, riot, avatar, banner,
+      bio, mainsJson, discoverable, flair, entrance, bio, mainsJson, discoverable, flair, entrance,
     ).run();
     return json({ ok: true });
   }
