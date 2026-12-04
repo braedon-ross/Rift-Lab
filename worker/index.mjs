@@ -160,11 +160,11 @@ async function readLoginForm(request) {
   return new URLSearchParams(form + decoder.decode());
 }
 
-async function startSession(env, username, digest) {
+async function startSession(env, username, digest, destination = "/") {
   const expiry = String(Math.floor(Date.now() / 1000) + sessionLifetime);
   const signature = await crypto.subtle.sign("HMAC", await sessionKey(env), sessionMessage(expiry, username, digest));
   const prefix = username === "standalone-owner" ? "" : username + ".";
-  return redirectTo("/", 303, sessionCookie(prefix + expiry + "." + toHex(signature), sessionLifetime));
+  return redirectTo(destination, 303, sessionCookie(prefix + expiry + "." + toHex(signature), sessionLifetime));
 }
 
 async function login(request, env, accounts, namedAccounts) {
@@ -214,7 +214,7 @@ async function register(request, env, accounts) {
     "INSERT INTO standalone_accounts (username, password_hash) VALUES (?, ?) ON CONFLICT(username) DO NOTHING",
   ).bind(username, digest).run();
   if (!result.meta.changes) return unavailable();
-  return startSession(env, username, digest);
+  return startSession(env, username, digest, "/#setup");
 }
 
 function loginScreen(message = "", status = 200, options = {}) {
