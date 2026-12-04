@@ -1,0 +1,22 @@
+{
+  "name": "rift-lab",
+  "main": "dist/server/index.js",
+  "compatibility_date": "2026-12-04",
+  "build": {
+    "command": "node worker/build.mjs"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "rift-lab",
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "BUCKET",
+      "bucket_name": "rift-lab-clips"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+dist/
+.wrangler/
+.DS_Store
+__pycache__/
+.dev.vars*
+.env*
+*.zip

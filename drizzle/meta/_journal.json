@@ -1,0 +1,55 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1796342400000,
+      "tag": "0000_social",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796346000000,
+      "tag": "0001_profile_art",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796349600000,
+      "tag": "0002_profile_showcase",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796353200000,
+      "tag": "0003_profile_personality",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796356800000,
+      "tag": "0004_friend_chat",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796360400000,
+      "tag": "0005_profile_clips",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796364000000,
+      "tag": "0006_standalone_accounts",
+      "breakpoints": true
+    }
+  ]
+}
