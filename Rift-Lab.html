@@ -13,6 +13,7 @@
     --surface: #252525;
     --border: #444444;
     --accent: #e8e8e8;
+    --effect-core: #c9ced4; --effect-glow: #929aa6; --effect-secondary: #686f7c;
     --strong: #efefef;
     --muted: #bdbdbd;
     --dim: #a0a0a0;
@@ -23,16 +24,35 @@
     --mono: "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
   }
   [data-theme="hextech"] {
+    --effect-core: #b8eeff; --effect-glow: #35aff0; --effect-secondary: #b6854e;
     --background: #101721; --panel: #162231; --surface: #1e3043; --border: #42566b;
     --accent: #9ddcf8; --muted: #bacbd9; --selected: #263e54; --outline: #638cac;
   }
   [data-theme="void"] {
+    --effect-core: #f2b9ff; --effect-glow: #a750e6; --effect-secondary: #6943db;
     --background: #16121e; --panel: #21192e; --surface: #30243e; --border: #4e405c;
     --accent: #dcbcff; --muted: #c9bdd4; --selected: #3b2c4e; --outline: #8e72ae;
   }
   [data-theme="shurima"] {
+    --effect-core: #ffe2a3; --effect-glow: #e9a52d; --effect-secondary: #c36a2f;
     --background: #1b1610; --panel: #241d14; --surface: #33271a; --border: #5d4b34;
     --accent: #f4d59a; --muted: #d1c3ad; --selected: #433320; --outline: #9a7a4b;
+  }
+
+  [data-theme="freljord"] {
+    --background: #0d1721; --panel: #142332; --surface: #203749; --border: #3d5e73;
+    --accent: #b5ecff; --muted: #c2d6e3; --selected: #254858; --outline: #71a9c1;
+    --effect-core: #dcfaff; --effect-glow: #49c8ee; --effect-secondary: #476fde;
+  }
+  [data-theme="ionian"] {
+    --background: #17141f; --panel: #231d2d; --surface: #39283e; --border: #5f4260;
+    --accent: #ffb7d9; --muted: #e0c8da; --selected: #4d2e4a; --outline: #ac7196;
+    --effect-core: #ffdaea; --effect-glow: #e05fa7; --effect-secondary: #8c65cb;
+  }
+  [data-theme="shadow-isles"] {
+    --background: #0c1716; --panel: #112522; --surface: #1b3832; --border: #365e53;
+    --accent: #a5f5d5; --muted: #b6d4c9; --selected: #204a42; --outline: #6da895;
+    --effect-core: #c6ffe6; --effect-glow: #29c99f; --effect-secondary: #25819a;
   }
 
   * { box-sizing: border-box; }
@@ -106,13 +126,86 @@
     .boot-track::before { transition: none; }
   }
   .ascii-field { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+  .ascii-field[data-effect="rain"] {
+    background: radial-gradient(ellipse at 13% 0%, color-mix(in srgb, var(--effect-glow) 26%, transparent), transparent 57%),
+      radial-gradient(ellipse at 93% 85%, color-mix(in srgb, var(--effect-secondary) 22%, transparent), transparent 55%);
+  }
+  .ascii-field[data-effect="embers"] {
+    background: radial-gradient(ellipse at 14% 105%, color-mix(in srgb, var(--effect-glow) 40%, transparent), transparent 56%),
+      radial-gradient(ellipse at 90% 85%, color-mix(in srgb, var(--effect-secondary) 34%, transparent), transparent 60%);
+  }
+  .ascii-field[data-effect="stars"] {
+    background: radial-gradient(ellipse at 18% 17%, color-mix(in srgb, var(--effect-secondary) 39%, transparent), transparent 47%),
+      radial-gradient(ellipse at 86% 68%, color-mix(in srgb, var(--effect-glow) 41%, transparent), transparent 53%);
+  }
+  .ascii-field[data-effect="crt"] {
+    background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--effect-secondary) 27%, transparent), transparent 76%),
+      repeating-linear-gradient(0deg, transparent 0 3px, color-mix(in srgb, var(--effect-core) 11%, transparent) 3px 4px);
+  }
+  .background-particle {
+    position: absolute; left: var(--particle-x); top: var(--particle-y);
+    width: var(--particle-size); height: var(--particle-size); border-radius: 50%;
+    background: currentColor; opacity: .38;
+  }
+  [data-effect="embers"] .background-particle {
+    color: var(--effect-core); box-shadow: 0 0 8px 2px var(--effect-glow);
+    animation: ember-drift var(--particle-speed) ease-out var(--particle-delay) infinite;
+  }
+  [data-effect="embers"] .background-particle:nth-child(3n) { color: var(--effect-glow); }
+  [data-effect="stars"] .background-particle {
+    color: var(--effect-core); box-shadow: 0 0 7px 1px var(--effect-glow);
+    animation: star-twinkle var(--particle-speed) ease-in-out var(--particle-delay) infinite;
+  }
+  [data-effect="stars"] .background-particle:nth-child(7n) {
+    border-radius: 0; transform: rotate(45deg); color: var(--effect-core);
+  }
+  [data-effect="stars"]::after, [data-effect="crt"]::after {
+    content: ""; position: absolute; inset: 0;
+  }
+  [data-effect="stars"]::after {
+    inset: -15%;
+    background: radial-gradient(ellipse at 30% 35%, color-mix(in srgb, var(--effect-secondary) 27%, transparent), transparent 44%),
+      radial-gradient(ellipse at 65% 58%, color-mix(in srgb, var(--effect-glow) 23%, transparent), transparent 40%);
+    animation: nebula-drift 23s ease-in-out alternate infinite;
+  }
+  [data-effect="crt"]::after {
+    height: 19vh;
+    background: linear-gradient(transparent, color-mix(in srgb, var(--effect-glow) 22%, transparent) 88%, color-mix(in srgb, var(--effect-core) 45%, transparent) 94%, transparent);
+    animation: crt-sweep 8s linear infinite;
+  }
+  @keyframes ember-drift {
+    0% { opacity: 0; transform: translate(0, 15vh) scale(.7); }
+    30% { opacity: .84; }
+    75% { opacity: .4; }
+    100% { opacity: 0; transform: translate(var(--particle-drift), -50vh) scale(.25); }
+  }
+  @keyframes star-twinkle { 50% { opacity: .95; } }
+  @keyframes nebula-drift { to { transform: translate(9vw, -10vh) rotate(8deg); } }
+  @keyframes crt-sweep {
+    from { transform: translateY(-19vh); }
+    to { transform: translateY(100vh); }
+  }
+  .ascii-field:is([data-effect="rain"], [data-effect="embers"], [data-effect="stars"], [data-effect="crt"]) ~ .shell .hero:not(.profile-hero) {
+    background-color: color-mix(in srgb, var(--panel) 67%, transparent);
+    background-image: repeating-linear-gradient(0deg, #ffffff06 0 1px, transparent 1px 5px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ascii-field .background-particle, [data-effect="stars"]::after { animation: none; }
+    [data-effect="crt"]::after { display: none; }
+  }
+  #background-effect {
+    display: block; width: min(100%, 260px); margin: 6px 0 12px; padding: 7px 9px;
+    color: var(--strong); background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--control-radius); font: inherit; font-size: 16px;
+  }
   .ascii-stream {
     position: absolute; inset-block-start: 0; margin: 0;
-    font: 12px/1.25 var(--mono); text-align: center; white-space: pre;
-    color: var(--accent); opacity: var(--rain-opacity);
+    font: 13px/1.25 var(--mono); text-align: center; white-space: pre; text-shadow: 0 0 8px currentColor;
+    color: var(--effect-glow); opacity: var(--rain-opacity);
     mask-image: linear-gradient(transparent, #000 90%);
     animation: ascii-fall var(--rain-speed) linear var(--rain-delay) infinite;
   }
+  .ascii-stream strong { color: var(--effect-core); }
   @keyframes ascii-fall {
     from { transform: translateY(-100%); }
     to { transform: translateY(100vh); }
@@ -170,9 +263,9 @@
   .theme-option input, .preference-toggle input { accent-color: var(--accent); }
   .theme-swatch {
     flex: 0 0 22px; height: 18px; border: 1px solid var(--outline); border-radius: 4px;
-    background: linear-gradient(135deg, var(--background) 0 40%, var(--surface) 40% 70%, var(--accent) 70%);
+    background: linear-gradient(135deg, var(--background) 0 40%, var(--surface) 40% 62%, var(--effect-glow) 62% 80%, var(--accent) 80%);
   }
-  .theme-swatch[data-theme="charcoal"] { --background: #141414; --surface: #333; --accent: #e8e8e8; --outline: #777; }
+  .theme-swatch[data-theme="charcoal"] { --background: #141414; --surface: #333; --accent: #e8e8e8; --effect-glow: #929aa6; --outline: #777; }
   .preference-toggle { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
   .account-help { font-size: .8125rem; margin-top: 10px; }
   @media (max-width: 720px) { .settings-grid { grid-template-columns: minmax(0, 1fr); } }
@@ -909,9 +1002,20 @@
               <label class="theme-option"><input type="radio" name="rift-theme" value="hextech"><span class="theme-swatch" data-theme="hextech" aria-hidden="true"></span>Hextech</label>
               <label class="theme-option"><input type="radio" name="rift-theme" value="void"><span class="theme-swatch" data-theme="void" aria-hidden="true"></span>Void</label>
               <label class="theme-option"><input type="radio" name="rift-theme" value="shurima"><span class="theme-swatch" data-theme="shurima" aria-hidden="true"></span>Shurima</label>
+              <label class="theme-option"><input type="radio" name="rift-theme" value="freljord"><span class="theme-swatch" data-theme="freljord" aria-hidden="true"></span>Freljord Frost</label>
+              <label class="theme-option"><input type="radio" name="rift-theme" value="ionian"><span class="theme-swatch" data-theme="ionian" aria-hidden="true"></span>Ionian Dusk</label>
+              <label class="theme-option"><input type="radio" name="rift-theme" value="shadow-isles"><span class="theme-swatch" data-theme="shadow-isles" aria-hidden="true"></span>Shadow Isles</label>
             </div>
           </fieldset>
-          <label class="preference-toggle"><input type="checkbox" id="pref-rain" checked> ASCII rain</label>
+          <label class="data-subtitle">Background effect
+            <select id="background-effect">
+              <option value="rain">ASCII Rain</option>
+              <option value="embers">Drifting Embers</option>
+              <option value="stars">Starfield</option>
+              <option value="crt">CRT Sweep</option>
+              <option value="off">Off</option>
+            </select>
+          </label>
           <label class="preference-toggle"><input type="checkbox" id="pref-intro" checked> First-visit intro</label>
           <p class="account-help" id="appearance-status" role="status">Preferences are saved in this browser.</p>
         </div>
@@ -3416,7 +3520,7 @@
   function setupAppearance() {
     const storageKey = "rift-lab.appearance";
     const themes = [...element("theme-picker").querySelectorAll('input[name="rift-theme"]')];
-    const rain = element("pref-rain");
+    const effect = element("background-effect");
     const intro = element("pref-intro");
     const background = document.querySelector(".ascii-field");
     const status = element("appearance-status");
@@ -3431,11 +3535,12 @@
       document.documentElement.dataset.theme = theme;
       const color = getComputedStyle(document.documentElement).getPropertyValue("--background").trim();
       document.querySelector('meta[name="theme-color"]').content = color;
-      background.hidden = !rain.checked;
+      if (background.dataset.effect !== effect.value) renderBackgroundEffect(background, effect.value);
     };
     const initialTheme = themes.find((option) => option.value === saved?.theme) ?? themes[0];
     initialTheme.checked = true;
-    rain.checked = saved?.rain !== false;
+    effect.value = [...effect.options].some((option) => option.value === saved?.effect)
+      ? saved.effect : saved?.rain === false ? "off" : "rain";
     intro.checked = saved?.intro !== false;
     apply(initialTheme.value);
 
@@ -3443,14 +3548,14 @@
       const theme = themes.find((option) => option.checked).value;
       apply(theme);
       try {
-        localStorage.setItem(storageKey, JSON.stringify({ theme, rain: rain.checked, intro: intro.checked }));
+        localStorage.setItem(storageKey, JSON.stringify({ theme, effect: effect.value, intro: intro.checked }));
         status.textContent = "Preferences saved in this browser.";
       } catch {
         status.textContent = "Preferences applied for this page. Browser storage is unavailable.";
       }
     };
     element("theme-picker").addEventListener("change", save);
-    rain.addEventListener("change", save);
+    effect.addEventListener("change", save);
     intro.addEventListener("change", save);
   }
 
@@ -3533,23 +3638,46 @@
     typeLine(0);
   }
 
-  function setupAsciiRain() {
-    const field = document.querySelector(".ascii-field");
+  function renderBackgroundEffect(field, effect) {
+    field.dataset.effect = effect;
+    field.hidden = effect === "off";
+    field.replaceChildren();
+    if (effect === "rain") {
+      renderAsciiRain(field);
+    } else if (effect === "stars" || effect === "embers") {
+      field.append(...Array.from({ length: effect === "stars" ? 68 : 42 }, () => {
+        const particle = document.createElement("span");
+        particle.className = "background-particle";
+        const duration = 6 + Math.random() * 12;
+        particle.style.setProperty("--particle-x", Math.random() * 100 + "%");
+        particle.style.setProperty("--particle-y", Math.random() * 100 + "%");
+        particle.style.setProperty("--particle-size", 1.4 + Math.random() * 3.6 + "px");
+        particle.style.setProperty("--particle-speed", duration + "s");
+        particle.style.setProperty("--particle-delay", -Math.random() * duration + "s");
+        particle.style.setProperty("--particle-drift", (Math.random() - .5) * 18 + "vw");
+        return particle;
+      }));
+    }
+  }
+
+  function renderAsciiRain(field) {
     const characters = "01+*.:|<>/[]{}#";
     const streams = document.createDocumentFragment();
-    const count = 32;
+    const count = 44;
     for (let column = 0; column < count; column++) {
       const stream = document.createElement("pre");
       stream.className = "ascii-stream";
       const duration = 8 + Math.random() * 12;
       const length = 8 + Math.floor(Math.random() * 15);
-      stream.textContent = Array.from({ length }, () =>
-        characters[Math.floor(Math.random() * characters.length)]).join("\n");
+      const glyphs = Array.from({ length }, () => characters[Math.floor(Math.random() * characters.length)]);
+      const lead = document.createElement("strong");
+      lead.textContent = glyphs.pop();
+      stream.append(glyphs.join("\n") + "\n", lead);
       stream.style.left = ((column + .15 + Math.random() * .7) / count * 100) + "%";
       stream.style.setProperty("--rain-speed", duration + "s");
       stream.style.setProperty("--rain-delay", -(Math.random() * duration) + "s");
       stream.style.setProperty("--rain-static-y", (Math.random() * 85) + "vh");
-      stream.style.setProperty("--rain-opacity", (.16 + Math.random() * .19).toFixed(2));
+      stream.style.setProperty("--rain-opacity", (.30 + Math.random() * .34).toFixed(2));
       streams.append(stream);
     }
     field.append(streams);
@@ -3557,7 +3685,6 @@
 
   element("death-dialog").addEventListener("close", () => deathRequest?.abort());
   setupAppearance();
-  setupAsciiRain();
   setupDashboard();
   setupLiveMatch();
   setupDefaultLookup();
