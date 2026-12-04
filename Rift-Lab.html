@@ -382,9 +382,8 @@
   .attribution { width: 100%; }
 
   .duo-list { display: grid; gap: 8px; max-width: 780px; margin: 14px 0; padding: 0; list-style: none; }
-  .duo-tier-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-  .duo-tier-heading { margin: 8px 0; font-size: 1rem; }
-  .duo-tier-heading strong { display: inline-block; min-width: 4.2em; color: var(--accent); }
+  #draft-duo-list { margin: 12px; }
+  .duo-tier { margin-left: 4px; font-size: .8rem; color: var(--accent); }
   .duo-card { border: 1px solid var(--outline); border-radius: var(--radius); background: var(--panel); }
   .duo-card summary { padding: 10px 12px; cursor: pointer; }
   .duo-card summary:hover { background: var(--surface); }
@@ -654,7 +653,6 @@
     <nav class="app-nav" aria-label="Rift Lab">
       <a href="#home" id="home-link">My Stats</a>
       <a href="#live" id="live-link">Live Match</a>
-      <a href="#duo" id="duo-link">Duo Combos</a>
       <a href="#draft" id="draft-link">Champ Select</a>
       <a href="#champions" id="champions-link">Champions</a>
       <a href="#account" id="account-link">Account</a>
@@ -662,13 +660,6 @@
     </nav>
     <span id="patch-label"></span>
   </header>
-
-  <section class="app-view dashboard" id="duo-view" aria-labelledby="duo-heading" hidden>
-    <h1 id="duo-heading">Duo Combo Finder</h1>
-    <p class="data-subtitle">Guide ratings reflect lane synergy and how reliably the pair can execute its plan. Ratings are based on written analysis.</p>
-    <p id="duo-scope" hidden><a href="#duo">View all pairs</a></p>
-    <ul class="duo-list" id="duo-list" aria-label="Known ADC and Support pairs"></ul>
-  </section>
 
   <dialog class="death-dialog" id="death-dialog" aria-labelledby="death-heading">
     <form method="dialog"><button class="filter" type="submit">Close</button></form>
@@ -786,6 +777,10 @@
       <div id="draft-picks"></div>
       <p class="data-empty" id="draft-input-status" role="status" hidden></p>
     </section>
+    <section class="data-panel" id="draft-duo" aria-labelledby="draft-duo-heading" hidden>
+      <header class="bar"><h2 id="draft-duo-heading">Bot-lane synergy</h2></header>
+      <ul class="duo-list" id="draft-duo-list"></ul>
+    </section>
     <section class="data-panel" aria-labelledby="counter-heading">
       <header class="bar"><h2 id="counter-heading">Counterpicks</h2><span id="matchup-scope"></span></header>
       <div class="data-table-wrap" id="counter-table"></div>
@@ -840,7 +835,6 @@
           <span id="champion-portrait"></span>
           <h2 class="champion-name" id="champion-name" tabindex="-1"></h2>
         </div>
-        <a class="filter" id="champion-duo-link" href="#duo" hidden>Find a bot-lane partner</a>
         <div class="role-tabs" id="role-tabs" role="group" aria-label="Read role note"></div>
         <article class="note" aria-labelledby="note-title">
           <h3 id="note-title"></h3>
@@ -1311,10 +1305,6 @@
 
     element("file-path").textContent = "> read ./champions/" + id + ".md";
     element("champion-name").textContent = name;
-    const duoLink = element("champion-duo-link");
-    const hasGuide = duoPairs.some((pair) => pair.ids.includes(id));
-    duoLink.hidden = !hasGuide;
-    if (hasGuide) duoLink.href = "#duo/champion/" + id;
     element("champion-portrait").replaceChildren(portrait(activeChampion, "eager"));
     element("reviewed").textContent = "Patch " + patch + " · Reviewed " + reviewed;
 
@@ -2396,6 +2386,7 @@
     }
     const allies = draftTeam("allies");
     const enemies = draftTeam("enemies");
+    renderDraftDuos(allies, enemies);
     renderCounters(allies, enemies);
     renderComp("allies", allies, enemies);
     renderComp("enemies", enemies, allies);
@@ -2859,7 +2850,7 @@
     title.textContent = "Profile";
     identity.hidden = true;
     showProfileArt();
-    showProfilePersonality();
+    showProfileTitle();
     viewLink.hidden = true;
     viewLink.replaceChildren();
     actions.replaceChildren();
@@ -3196,53 +3187,52 @@
   };
 
   const duoPairs = Object.entries(duoNotes).map(([key, [tier, ...notes]]) => ({ ids: key.split("/"), tier, notes }));
-  const duoTiers = {
-    S: "Reliable combos with a clear lane plan",
-    A: "Strong with coordinated timing",
-    B: "Good with the right matchup or setup",
-  };
-
-  function showDuo(scope, championId) {
-    const index = scope === "adc" ? 0 : scope === "support" ? 1 : null;
-    const pairs = championId ? duoPairs.filter(({ ids }) =>
-      index === null ? ids.includes(championId) : ids[index] === championId) : duoPairs;
-    const list = element("duo-list");
-    const scopeLink = element("duo-scope");
-    scopeLink.hidden = !championId;
-    if (!pairs.length) {
-      const empty = document.createElement("li");
-      empty.className = "data-empty";
-      empty.textContent = "No written pairs for this champion yet.";
-      list.replaceChildren(empty);
-      return;
-    }
-    list.replaceChildren();
-    for (const [tier, description] of Object.entries(duoTiers)) {
-      const ranked = pairs.filter((pair) => pair.tier === tier);
-      if (!ranked.length) continue;
-      const group = document.createElement("li");
-      const heading = document.createElement("h2");
-      heading.className = "duo-tier-heading";
-      const badge = document.createElement("strong");
-      badge.textContent = tier + " tier";
-      heading.append(badge, " " + description);
-      const groupList = document.createElement("ul");
-      groupList.className = "duo-tier-list";
-      groupList.append(...ranked.map(duoCard));
-      group.append(heading, groupList);
-      list.append(group);
-    }
+  function draftDuoChoices(adc, support, occupied) {
+    return duoPairs.filter(({ ids }) =>
+      (!adc || ids[0] === adc.id) && (!support || ids[1] === support.id) &&
+      (adc || !occupied.has(ids[0])) && (support || !occupied.has(ids[1])))
+      .sort((a, b) => "SAB".indexOf(a.tier) - "SAB".indexOf(b.tier));
   }
 
-  function duoCard({ ids, notes }) {
+  function renderDraftDuos(allies, enemies) {
+    const adc = draftSlots.allies.get("ADC").champion;
+    const support = draftSlots.allies.get("Support").champion;
+    const panel = element("draft-duo");
+    const list = element("draft-duo-list");
+    list.replaceChildren();
+    panel.hidden = !(adc || support);
+    if (panel.hidden) return;
+
+    const role = !adc ? "ADC" : !support ? "Support" : null;
+    element("draft-duo-heading").textContent = role
+      ? role + " partners for " + (adc ?? support).name : "Bot-lane synergy";
+    const occupied = new Set([...allies, ...enemies].map(({ champion }) => champion.id));
+    const pairs = draftDuoChoices(adc, support, occupied);
+    if (!pairs.length) {
+      const message = document.createElement("li");
+      message.className = "data-empty";
+      message.textContent = role ? "No available partner with a written guide." : "There’s no written guide for this pair yet.";
+      list.append(message);
+      return;
+    }
+    list.append(...pairs.map((pair, index) => duoCard(pair, role, index === 0)));
+  }
+
+  function duoCard({ ids, tier, notes }, role, open) {
     const [adc, support] = ids.map((id) => championById.get(id));
     const row = document.createElement("li");
     const card = document.createElement("details");
     card.className = "duo-card";
+    card.open = open;
     const summary = document.createElement("summary");
     const label = document.createElement("span");
     label.className = "duo-card-label";
     label.append(portrait(adc, "lazy"), portrait(support, "lazy"), adc.name + " + " + support.name);
+    const badge = document.createElement("span");
+    badge.className = "duo-tier";
+    badge.textContent = tier + " tier";
+    badge.title = "Guide rating based on lane synergy and ease of execution";
+    label.append(badge);
     summary.append(label);
     const body = document.createElement("div");
     body.className = "duo-card-body";
@@ -3253,6 +3243,16 @@
       description.textContent = notes[position];
       body.append(heading, description);
     });
+    if (role) {
+      const candidate = role === "ADC" ? adc : support;
+      const pick = button("Try " + candidate.name, "filter");
+      pick.addEventListener("click", () => {
+        const slot = draftSlots.allies.get(role);
+        setDraftPick(slot, candidate, true);
+        slot.input.focus();
+      });
+      body.append(pick);
+    }
     card.append(summary, body);
     row.append(card);
     return row;
@@ -3325,17 +3325,13 @@
   }
 
   function showView() {
-    const [route, championId, duoChampion] = location.hash.slice(1).split("/");
-    const duoOpen = route === "duo";
-    element("duo-view").hidden = !duoOpen;
-    element("duo-link").setAttribute("aria-current", duoOpen ? "page" : "false");
-    if (duoOpen) showDuo(championId, duoChampion);
+    const [route, championId] = location.hash.slice(1).split("/");
     const browse = route === "champions";
-    const draftOpen = route === "draft";
+    const draftOpen = route === "draft" || route === "duo";
     const liveOpen = route === "live";
     const accountOpen = route === "account";
     const profileOpen = route === "profile";
-    element("home-view").hidden = duoOpen || browse || draftOpen || liveOpen || accountOpen || profileOpen;
+    element("home-view").hidden = browse || draftOpen || liveOpen || accountOpen || profileOpen;
     element("profile-view").hidden = !profileOpen;
     element("profile-link").setAttribute("aria-current", profileOpen ? "page" : "false");
     if (profileOpen) loadProfile(championId);
