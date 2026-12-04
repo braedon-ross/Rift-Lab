@@ -381,13 +381,21 @@
   .status a { color: var(--muted); }
   .attribution { width: 100%; }
 
-  .duo-list { display: grid; gap: 8px; max-width: 780px; margin: 14px 0; padding: 0; list-style: none; }
-  #draft-duo-list { margin: 12px; }
+  .duo-list {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start;
+    gap: 12px; margin: 12px; padding: 0; list-style: none;
+  }
+  .duo-list > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  @media (max-width: 900px) { .duo-list { grid-template-columns: minmax(0, 1fr); } }
+  .role-tier-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .role-tier-chip { padding: 4px 8px; border: 1px solid var(--border); border-radius: var(--control-radius); font-size: .8rem; }
+  .role-tier-chip strong { color: var(--accent); }
+  .role-tier-list .data-table-wrap { max-height: 440px; overflow: auto; }
   .duo-tier { margin-left: 4px; font-size: .8rem; color: var(--accent); }
   .duo-card { border: 1px solid var(--outline); border-radius: var(--radius); background: var(--panel); }
   .duo-card summary { padding: 10px 12px; cursor: pointer; }
   .duo-card summary:hover { background: var(--surface); }
-  .duo-card-label { display: inline-flex; align-items: center; gap: 8px; vertical-align: middle; margin-left: 5px; }
+  .duo-card-label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; vertical-align: middle; margin-left: 5px; }
   .duo-card-label .portrait { --portrait-size: 30px; }
   .duo-card-body { padding: 4px 14px 12px; border-top: 1px solid var(--outline); }
   .duo-card-body h3, .death-entry ul { margin-bottom: 4px; }
@@ -786,6 +794,11 @@
       <div class="data-table-wrap" id="counter-table"></div>
       <p class="data-empty" id="counter-status" role="status"></p>
     </section>
+    <details class="data-panel role-tier-list">
+      <summary class="bar" id="draft-tier-heading">Mid champion tier list</summary>
+      <p class="data-empty" id="draft-tier-source"></p>
+      <div class="data-table-wrap" id="draft-tier-table"></div>
+    </details>
     <div class="draft-snapshot">
       <section class="data-panel" aria-labelledby="allies-heading">
         <header class="bar"><h2 id="allies-heading">Allied team snapshot</h2><span id="allies-count"></span></header>
@@ -835,6 +848,7 @@
           <span id="champion-portrait"></span>
           <h2 class="champion-name" id="champion-name" tabindex="-1"></h2>
         </div>
+        <div class="role-tier-chips" id="champion-role-tiers" role="group" aria-label="Champion tiers by position"></div>
         <div class="role-tabs" id="role-tabs" role="group" aria-label="Read role note"></div>
         <article class="note" aria-labelledby="note-title">
           <h3 id="note-title"></h3>
@@ -1305,6 +1319,7 @@
 
     element("file-path").textContent = "> read ./champions/" + id + ".md";
     element("champion-name").textContent = name;
+    renderChampionRoleTiers(id);
     element("champion-portrait").replaceChildren(portrait(activeChampion, "eager"));
     element("reviewed").textContent = "Patch " + patch + " · Reviewed " + reviewed;
 
@@ -2022,6 +2037,49 @@
   const draftSlots = { allies: new Map(), enemies: new Map() };
   let draftRole = "Mid";
 
+  const roleTierBands = [["S", 52], ["A", 50.5], ["B", 49], ["C", 48], ["D", 0]];
+  const roleTierMinimumGames = 1000;
+
+  function championRoleTier(championId, role) {
+    const sample = draft.matchups[championId]?.[role];
+    if (!Number.isFinite(sample?.baseline)) return null;
+    const games = sample.picks.reduce((count, [, , matches]) => count + matches, 0);
+    const winRate = Number((100 - sample.baseline).toFixed(1));
+    const tier = games >= roleTierMinimumGames ? roleTierBands.find(([, minimum]) => winRate >= minimum)?.[0] : null;
+    return { tier, winRate, games, url: sample.url };
+  }
+
+  function renderChampionRoleTiers(championId) {
+    const scope = "Patch " + draft.patch + " · " + draft.bracket + " · " + draft.source;
+    element("champion-role-tiers").replaceChildren(...draftRoles.map((role) => {
+      const rating = championRoleTier(championId, role);
+      const chip = document.createElement(rating ? "a" : "span");
+      chip.className = "role-tier-chip";
+      chip.title = scope;
+      if (rating) {
+        chip.href = rating.url;
+        chip.target = "_blank";
+        chip.rel = "noopener noreferrer";
+      }
+      const grade = document.createElement("strong");
+      grade.textContent = rating?.tier ? rating.tier + " · " + rating.winRate.toFixed(1) + "%" :
+        rating ? "Small sample" : "Unranked";
+      chip.append(role + " · ", grade);
+      return chip;
+    }));
+  }
+
+  function renderDraftRoleTiers() {
+    const heading = element("draft-tier-heading");
+    heading.textContent = draftRole + " champion tier list";
+    if (!heading.parentElement.open) return;
+    const rows = champions.map((champion) => ({ champion, rating: championRoleTier(champion.id, draftRole) }))
+      .filter(({ rating }) => rating?.tier)
+      .sort((a, b) => b.rating.winRate - a.rating.winRate || a.champion.name.localeCompare(b.champion.name));
+    displayTable("draft-tier-table", ["Tier", "Champion", "Win rate", "Games in saved matchups"], rows.map(({ champion, rating }) =>
+      [rating.tier, championCell(champion.name), rating.winRate.toFixed(1) + "%", number.format(rating.games)]));
+  }
+
   function setupDraft() {
     for (const role of draftRoles) {
       const line = document.createElement("div");
@@ -2048,6 +2106,10 @@
       element("draft-input-status").hidden = true;
       renderDraft();
     });
+    element("draft-tier-heading").parentElement.addEventListener("toggle", renderDraftRoleTiers);
+    element("draft-tier-source").textContent = draft.source + " · Patch " + draft.patch + " · " + draft.bracket +
+      ". Rift Lab grades estimated champion win rate by role. Minimum 1,000 games in the saved matchup rows. " +
+      "Tier thresholds: S ≥ 52%, A ≥ 50.5%, B ≥ 49%, C ≥ 48%. Below 48% is D.";
     element("matchup-scope").textContent = "Patch " + draft.patch + " · " + draft.bracket;
     renderDraft();
   }
@@ -2387,6 +2449,7 @@
     const allies = draftTeam("allies");
     const enemies = draftTeam("enemies");
     renderDraftDuos(allies, enemies);
+    renderDraftRoleTiers();
     renderCounters(allies, enemies);
     renderComp("allies", allies, enemies);
     renderComp("enemies", enemies, allies);
