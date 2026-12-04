@@ -92,7 +92,25 @@ async function handleSocial(request, url, db, userId) {
   };
   const relation = (row) => !row ? "none" : row.accepted ? "friend" : row.requester === userId ? "outgoing" : "incoming";
 
+  const chatPair = async (code) => {
+    if (!profileCodePattern.test(code ?? "")) return null;
+    const target = await findProfile(code);
+    return target && target.user_id !== userId ? relativeTo(userId, target.user_id) : null;
+  };
+  const friendship = "EXISTS (SELECT 1 FROM social_friends WHERE user_a = ? AND user_b = ? AND accepted = 1)";
+  const chatUnavailable = () => json({ error: "Chat is available between accepted friends." }, 403);
+
   if (request.method === "GET") {
+    if (url.searchParams.has("chat")) {
+      const pair = await chatPair(url.searchParams.get("chat"));
+      if (!pair || !await statement("SELECT 1 AS allowed WHERE " + friendship, ...pair).first()) return chatUnavailable();
+      const { results } = await statement(
+        `SELECT id, sender, message, sent_at FROM social_messages
+         WHERE user_a = ? AND user_b = ? AND ${friendship} ORDER BY id DESC LIMIT 60`, ...pair, ...pair,
+      ).all();
+      return json({ messages: results.reverse().map(({ id, sender, message, sent_at }) =>
+        ({ id, mine: sender === userId, text: message, sentAt: sent_at })) });
+    }
     if (url.searchParams.has("search")) {
       const query = url.searchParams.get("search").trim();
       if (query.length > 32) return json({ error: "Use up to 32 characters to search profiles." }, 400);
@@ -134,6 +152,24 @@ async function handleSocial(request, url, db, userId) {
   if (request.headers.get("origin") !== url.origin) return json({ error: "Invalid request origin." }, 403);
   const body = await readSocialBody(request);
   if (!body || typeof body !== "object") return json({ error: "Invalid request." }, 400);
+  if (body.action === "chat-send") {
+    const message = typeof body.message === "string" ? body.message.trim() : "";
+    if (!message || message.length > 300 || typeof body.nonce !== "string" || !profileCodePattern.test(body.nonce)) {
+      return json({ error: "Enter a message of up to 300 characters." }, 400);
+    }
+    const pair = await chatPair(body.code);
+    if (!pair) return chatUnavailable();
+    const result = await statement(
+      `INSERT INTO social_messages (user_a, user_b, sender, nonce, message, sent_at)
+       SELECT ?, ?, ?, ?, ?, ? WHERE ${friendship} ON CONFLICT(sender, nonce) DO NOTHING`,
+      ...pair, userId, body.nonce, message, Date.now(), ...pair,
+    ).run();
+    if (!result.meta.changes && !await statement(
+      `SELECT 1 FROM social_messages WHERE user_a = ? AND user_b = ? AND sender = ? AND nonce = ? AND message = ?
+       AND ${friendship}`, ...pair, userId, body.nonce, message, ...pair,
+    ).first()) return chatUnavailable();
+    return json({ ok: true });
+  }
   if (body.action === "profile") {
     const name = typeof body.name === "string" ? body.name.trim() : "";
     const riot = typeof body.riotId === "string" ? body.riotId.trim() : "";

@@ -448,6 +448,27 @@
   }
   .friend-list { list-style: none; padding: 0; margin: 10px 0 0; }
   .friend-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--border); }
+  .friend-list .friend-chat-button { margin-left: auto; }
+  .friend-chat {
+    width: min(600px, calc(100% - 24px)); max-height: 90dvh; overflow: auto;
+    padding: 16px; border: 1px solid var(--outline); border-radius: var(--radius);
+    color: var(--strong); background: var(--panel);
+  }
+  .friend-chat::backdrop { background: #000b; }
+  .friend-chat header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .friend-chat-log {
+    display: flex; flex-direction: column; gap: 8px; overflow: auto; height: min(38dvh, 360px);
+    margin: 12px 0; padding: 12px; list-style: none; border: 1px solid var(--border);
+    border-radius: var(--control-radius); background: var(--background);
+  }
+  .friend-chat-log li { align-self: start; max-width: 88%; padding: 7px 10px; border-radius: var(--radius); background: var(--surface); }
+  .friend-chat-log li[data-mine] { align-self: end; background: var(--selected); }
+  .friend-chat-log small { color: var(--muted); display: block; }
+  .friend-chat-log p { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .friend-chat-form { display: grid; gap: 6px; }
+  .friend-chat-form textarea { width: 100%; min-height: 60px; font: inherit; font-size: 16px; padding: 8px; color: var(--strong); background: var(--surface); border: 1px solid var(--border); border-radius: var(--control-radius); }
+  .friend-chat-form button { justify-self: end; }
+  .friend-chat-status { color: var(--muted); min-height: 1.5em; }
   .friend-list span { color: var(--muted); font-size: .8125rem; }
   @media (max-width: 730px) { .profile-grid { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 390px) { .skin-grid { grid-template-columns: minmax(0, 1fr); } }
@@ -471,6 +492,21 @@
     gap: 7px 14px; color: var(--muted); font-size: 12px; margin-top: 11px;
   }
   .status a { color: var(--muted); }
+  .settings-shortcut {
+    position: fixed; z-index: 5;
+    inset-inline-start: max(14px, env(safe-area-inset-left));
+    inset-block-end: calc(14px + env(safe-area-inset-bottom));
+    min-height: 44px; display: inline-flex; align-items: center; gap: 8px;
+    padding: 7px 13px; border: 1px solid var(--outline); border-radius: var(--radius);
+    background: var(--panel); color: var(--strong); box-shadow: 0 4px 14px #0007;
+    text-decoration: none; font-size: .875rem; font-weight: 650;
+  }
+  .settings-shortcut:hover, .settings-shortcut[aria-current="page"] {
+    background: var(--selected); color: var(--accent);
+  }
+  .settings-shortcut span { font-size: 1.2rem; line-height: 1; }
+  .shell { padding-block-end: calc(76px + env(safe-area-inset-bottom)); }
+
   .attribution { width: 100%; }
 
   .duo-list {
@@ -697,7 +733,7 @@
     .app-nav a, .filter, .role-button, .stats-action, .counter-pick, .draft-pick input, .draft-pick .portrait img { transition: none; }
   }
   @media (max-width: 780px) {
-    .shell { padding: 17px 17px; }
+    .shell { padding-block-start: 17px; padding-inline: 17px; }
     .hero-copy { padding: 23px; }
   }
   @media (max-width: 620px) {
@@ -1143,9 +1179,23 @@
     </div>
   </dialog>
 
+  <a class="settings-shortcut" href="#settings" id="settings-link"><span aria-hidden="true">⚙︎</span>Settings</a>
+  <dialog class="friend-chat" id="friend-chat" aria-labelledby="friend-chat-title">
+    <header>
+      <h2 id="friend-chat-title">Friend chat</h2>
+      <form method="dialog"><button type="submit" class="filter">Close</button></form>
+    </header>
+    <ol class="friend-chat-log" id="friend-chat-log" aria-label="Recent messages" role="log"></ol>
+    <p class="friend-chat-status" id="friend-chat-status" role="status"></p>
+    <form class="friend-chat-form" id="friend-chat-form">
+      <label for="friend-chat-message">Message</label>
+      <textarea id="friend-chat-message" maxlength="300" rows="2" required></textarea>
+      <button type="submit" class="filter">Send</button>
+    </form>
+  </dialog>
+
   <footer class="status">
     <span class="keyboard-hint" id="catalogue-hint" hidden>/ search &nbsp;·&nbsp; ↑ ↓ browse &nbsp;·&nbsp; Enter open</span>
-    <a href="#settings" id="settings-link">Settings</a>
     <a href="https://www.leagueoflegends.com/en-au/news/game-updates/league-of-legends-patch-26-23-notes/" id="patch-notes">Riot patch notes ↗</a>
     <p class="attribution">Rift Lab is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
   </footer>
@@ -2616,10 +2666,11 @@
     });
   }
 
-  async function socialApi({ code, action, search, ...fields } = {}) {
+  async function socialApi({ code, action, search, chat, ...fields } = {}) {
     const query = new URLSearchParams();
     if (code && !action) query.set("profile", code);
     if (typeof search === "string") query.set("search", search);
+    if (typeof chat === "string") query.set("chat", chat);
     const response = await fetch("/api/social" + (query.size ? "?" + query : ""), action ? {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, code, ...fields }),
     } : { cache: "no-store" });
@@ -3002,7 +3053,13 @@
           const row = document.createElement("li");
           const label = document.createElement("span");
           label.textContent = labels[person.relationship] ?? "";
-          row.append(profileLink(person.code, person.name), label);
+          row.append(profileLink(person.code, person.name));
+          if (person.relationship === "friend") {
+            const chat = button("Chat", "filter friend-chat-button");
+            chat.setAttribute("aria-label", "Chat with " + person.name);
+            chat.addEventListener("click", () => openFriendChat(person));
+            row.append(chat);
+          } else row.append(label);
           return row;
         }));
         if (!data.friends.length) {
@@ -3047,6 +3104,94 @@
     } catch (error) {
       if (ticket === profileVersion) status.textContent = error.message;
     }
+  }
+
+  let activeFriendChat;
+  const friendChatClock = new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "short" });
+
+  function openFriendChat(friend) {
+    const dialog = element("friend-chat");
+    const chat = { friend, lastId: null, revision: 0 };
+    activeFriendChat = chat;
+    element("friend-chat-title").textContent = "Chat with " + friend.name;
+    element("friend-chat-log").replaceChildren();
+    element("friend-chat-message").value = "";
+    element("friend-chat-form").querySelector("button").disabled = false;
+    element("friend-chat-status").textContent = "Loading messages…";
+    dialog.showModal();
+    refreshFriendChat(chat);
+  }
+
+  async function refreshFriendChat(chat) {
+    clearTimeout(chat.timer);
+    const revision = ++chat.revision;
+    const status = element("friend-chat-status");
+    try {
+      const { messages } = await socialApi({ chat: chat.friend.code });
+      if (activeFriendChat !== chat || revision !== chat.revision) return;
+      status.textContent = messages.length ? "" : "No messages yet.";
+      const lastId = messages.at(-1)?.id ?? null;
+      if (lastId !== chat.lastId) {
+        const log = element("friend-chat-log");
+        const atBottom = !log.children.length || log.scrollHeight - log.scrollTop - log.clientHeight < 32;
+        log.replaceChildren(...messages.map((message) => {
+          const row = document.createElement("li");
+          row.toggleAttribute("data-mine", message.mine);
+          const meta = document.createElement("small");
+          meta.textContent = (message.mine ? "You" : chat.friend.name) + " · " + friendChatClock.format(message.sentAt);
+          const text = document.createElement("p");
+          text.textContent = message.text;
+          row.append(meta, text);
+          return row;
+        }));
+        if (atBottom) log.scrollTop = log.scrollHeight;
+        chat.lastId = lastId;
+      }
+    } catch (error) {
+      if (activeFriendChat === chat && revision === chat.revision) {
+        status.textContent = error.message;
+        element("friend-chat-log").replaceChildren();
+        chat.lastId = null;
+      }
+    } finally {
+      if (activeFriendChat === chat && revision === chat.revision) {
+        chat.timer = setTimeout(() => refreshFriendChat(chat), 5000);
+      }
+    }
+  }
+
+  function setupFriendChat() {
+    const dialog = element("friend-chat");
+    const form = element("friend-chat-form");
+    const input = element("friend-chat-message");
+    const send = form.querySelector("button");
+    dialog.addEventListener("close", () => {
+      clearTimeout(activeFriendChat?.timer);
+      activeFriendChat = null;
+    });
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const chat = activeFriendChat;
+      const message = input.value.trim();
+      if (!chat || !message || send.disabled) return;
+      if (chat.pending?.message !== message) {
+        chat.pending = { message, nonce: crypto.randomUUID().replaceAll("-", "") };
+      }
+      send.disabled = true;
+      const status = element("friend-chat-status");
+      try {
+        await socialApi({ action: "chat-send", code: chat.friend.code, ...chat.pending });
+        if (activeFriendChat !== chat) return;
+        if (input.value.trim() === message) input.value = "";
+        chat.pending = null;
+        await refreshFriendChat(chat);
+        if (activeFriendChat === chat) input.focus();
+      } catch (error) {
+        if (activeFriendChat === chat) status.textContent = error.message;
+      } finally {
+        if (activeFriendChat === chat) send.disabled = false;
+      }
+    });
   }
 
   function setupProfiles() {
@@ -3689,6 +3834,7 @@
   setupLiveMatch();
   setupDefaultLookup();
   setupProfiles();
+  setupFriendChat();
   setupDraft();
   window.addEventListener("hashchange", showView);
   showView();
