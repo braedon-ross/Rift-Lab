@@ -33,67 +33,222 @@ function json(data, status = 200) {
   return Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-function htmlResponse(html) {
-  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+function htmlResponse(html, status = 200) {
+  return new Response(html, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }
 
-function redirectTo(path) {
-  return new Response(null, { status: 302, headers: { Location: path, "Cache-Control": "no-store" } });
+function redirectTo(path, status = 302, cookie = null) {
+  const headers = new Headers({ Location: path, "Cache-Control": "no-store" });
+  if (cookie) headers.set("Set-Cookie", cookie);
+  return new Response(null, { status, headers });
 }
 
-function loginScreen() {
+const sessionCookieName = "__Host-rift_session";
+const sessionLifetime = 8 * 60 * 60;
+const encoder = new TextEncoder();
+const fromHex = (hex) => Uint8Array.from(hex.match(/../g), (pair) => parseInt(pair, 16));
+const toHex = (bytes) => Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
+
+function sessionCookie(value, age) {
+  return sessionCookieName + "=" + value + "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=" + age;
+}
+
+const accountNamePattern = /^[a-z0-9][a-z0-9_-]{0,31}$/;
+const passwordHashPattern = /^(?:pbkdf2-100k(?:-peppered)?:)?[a-f0-9]{32}:[a-f0-9]{64}$/;
+const signupHashScheme = "pbkdf2-100k-peppered";
+const modernDigestPattern = /^pbkdf2-100k(?:-peppered)?:/;
+
+function standaloneAccounts(env) {
+  const accounts = new Map();
+  try {
+    const configured = JSON.parse(env.RIFT_ACCOUNTS ?? "{}");
+    for (const [username, digest] of Object.entries(configured ?? {})) {
+      if (accountNamePattern.test(username) && username !== "standalone-owner" &&
+          typeof digest === "string" && passwordHashPattern.test(digest)) {
+        accounts.set(username, digest);
+      }
+    }
+  } catch {
+    // Invalid configuration leaves the named accounts unavailable.
+  }
+  if (passwordHashPattern.test(env.RIFT_PASSWORD_HASH ?? "")) accounts.set("standalone-owner", env.RIFT_PASSWORD_HASH);
+  return accounts;
+}
+
+async function accountDigest(env, accounts, username) {
+  const configured = accounts.get(username);
+  if (configured || !env.DB || !accountNamePattern.test(username) || username === "standalone-owner") return configured;
+  const row = await env.DB.prepare("SELECT password_hash FROM standalone_accounts WHERE username = ?")
+    .bind(username).first();
+  return row?.password_hash;
+}
+
+async function allowAuthAttempt(request, env, action) {
+  if (!env.DB) return true;
+  const now = Date.now();
+  const windowMs = action === "register" ? 3600000 : 600000;
+  const limit = action === "register" ? 5 : 20;
+  const address = request.headers.get("CF-Connecting-IP") ?? "local";
+  const key = toHex(await crypto.subtle.sign("HMAC", await sessionKey(env), encoder.encode(action + ":" + address)));
+  const windowEnd = (Math.floor(now / windowMs) + 1) * windowMs;
+  const [mutation] = await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO standalone_auth_limits (bucket, expires_at, attempts) VALUES (?, ?, 1)
+       ON CONFLICT(bucket) DO UPDATE SET
+         attempts = CASE WHEN expires_at <= ? THEN 1 ELSE attempts + 1 END,
+         expires_at = excluded.expires_at
+       WHERE expires_at <= ? OR attempts < ?`,
+    ).bind(key, windowEnd, now, now, limit),
+    env.DB.prepare(`DELETE FROM standalone_auth_limits WHERE bucket IN
+      (SELECT bucket FROM standalone_auth_limits WHERE expires_at <= ? LIMIT 20)`).bind(now),
+  ]);
+  return mutation.meta.changes === 1;
+}
+
+async function derivePassword(password, salt, scheme, env) {
+  let material = encoder.encode(password);
+  if (scheme === signupHashScheme) {
+    if (!/^[a-f0-9]{64}$/.test(env.RIFT_PASSWORD_PEPPER ?? "")) throw new Error("Password pepper is unavailable");
+    const pepper = await crypto.subtle.importKey("raw", fromHex(env.RIFT_PASSWORD_PEPPER),
+      { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    material = await crypto.subtle.sign("HMAC", pepper, material);
+  }
+  const passwordKey = await crypto.subtle.importKey("raw", material, "PBKDF2", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({
+    name: "PBKDF2", hash: "SHA-256", salt, iterations: scheme ? 100000 : 600000,
+  }, passwordKey, 256));
+}
+
+async function sessionKey(env) {
+  return crypto.subtle.importKey("raw", fromHex(env.RIFT_SESSION_SECRET),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+}
+
+function sessionMessage(expiry, username, digest) {
+  if (username === "standalone-owner") return encoder.encode("rift-lab:" + expiry + ":" + digest);
+  return encoder.encode("rift-lab:" + expiry + ":" + username + ":" + digest);
+}
+
+async function sessionAccount(request, env, accounts) {
+  const value = request.headers.get("cookie")?.split(/;\s*/).find((entry) => entry.startsWith(sessionCookieName + "="));
+  const token = value?.slice(sessionCookieName.length + 1);
+  const match = token?.match(/^(?:([a-z0-9][a-z0-9_-]{0,31})\.)?(\d{10,12})\.([a-f0-9]{64})$/);
+  if (!match || Number(match[2]) <= Math.floor(Date.now() / 1000)) return null;
+  const [, account = "standalone-owner", expiry, signature] = match;
+  const digest = await accountDigest(env, accounts, account);
+  if (!digest) return null;
+  const valid = await crypto.subtle.verify("HMAC", await sessionKey(env), fromHex(signature), sessionMessage(expiry, account, digest));
+  return valid ? account : null;
+}
+
+async function readLoginForm(request) {
+  if (!request.headers.get("content-type")?.startsWith("application/x-www-form-urlencoded") || !request.body) return new URLSearchParams();
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let bytes = 0;
+  let form = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    bytes += value.byteLength;
+    if (bytes > 2048) {
+      await reader.cancel();
+      return new URLSearchParams();
+    }
+    form += decoder.decode(value, { stream: true });
+  }
+  return new URLSearchParams(form + decoder.decode());
+}
+
+async function startSession(env, username, digest) {
+  const expiry = String(Math.floor(Date.now() / 1000) + sessionLifetime);
+  const signature = await crypto.subtle.sign("HMAC", await sessionKey(env), sessionMessage(expiry, username, digest));
+  const prefix = username === "standalone-owner" ? "" : username + ".";
+  return redirectTo("/", 303, sessionCookie(prefix + expiry + "." + toHex(signature), sessionLifetime));
+}
+
+async function login(request, env, accounts, namedAccounts) {
+  const options = { namedAccounts, signup: Boolean(env.DB) };
+  if (!await allowAuthAttempt(request, env, "login")) {
+    return loginScreen("Too many sign-in attempts. Try again in a few minutes.", 429, options);
+  }
+  const form = await readLoginForm(request);
+  const username = form.get("username")?.trim().toLowerCase() || "standalone-owner";
+  const password = form.get("password") ?? "";
+  const rejected = () => loginScreen("The username or password was incorrect.", 401, options);
+  if (!password || encoder.encode(password).length > 512) return rejected();
+  const digest = await accountDigest(env, accounts, username);
+  const supplied = digest ?? "pbkdf2-100k:" + "0".repeat(32) + ":" + "0".repeat(64);
+  const prefix = supplied.match(modernDigestPattern)?.[0] ?? "";
+  const [salt, expectedHex] = supplied.slice(prefix.length).split(":");
+  const guess = await derivePassword(password, fromHex(salt), prefix.slice(0, -1), env);
+  const expected = fromHex(expectedHex);
+  let difference = 0;
+  for (let i = 0; i < expected.length; i++) difference |= expected[i] ^ guess[i];
+  if (!digest || difference !== 0) return rejected();
+  return startSession(env, username, digest);
+}
+
+async function register(request, env, accounts) {
+  const options = { register: true, signup: true, namedAccounts: true };
+  if (!await allowAuthAttempt(request, env, "register")) {
+    return loginScreen("Too many account attempts. Try again later.", 429, options);
+  }
+  const form = await readLoginForm(request);
+  const username = form.get("username")?.trim().toLowerCase() ?? "";
+  const password = form.get("password") ?? "";
+  if (!accountNamePattern.test(username)) {
+    return loginScreen("Use 1–32 letters, numbers, underscores or hyphens. Start with a letter or number.", 400, options);
+  }
+  if (password.length < 8 || password.length > 128 || encoder.encode(password).length > 512) {
+    return loginScreen("Choose a password between 8 and 128 characters.", 400, options);
+  }
+  if (form.get("confirmation") !== password) {
+    return loginScreen("The passwords don’t match.", 400, options);
+  }
+  const unavailable = () => loginScreen("That username is unavailable. Try another.", 409, options);
+  if (username === "standalone-owner" || accounts.has(username)) return unavailable();
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const digest = signupHashScheme + ":" + toHex(salt) + ":" + toHex(await derivePassword(password, salt, signupHashScheme, env));
+  const result = await env.DB.prepare(
+    "INSERT INTO standalone_accounts (username, password_hash) VALUES (?, ?) ON CONFLICT(username) DO NOTHING",
+  ).bind(username, digest).run();
+  if (!result.meta.changes) return unavailable();
+  return startSession(env, username, digest);
+}
+
+function loginScreen(message = "", status = 200, options = {}) {
+  const { register = false, namedAccounts = false, signup = false } = options;
+  const action = register ? "Create account" : "Sign in";
   return htmlResponse(`<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#141414">
-  <title>Sign in to Rift Lab</title>
+  <title>${action} · Rift Lab</title>
   <style>${APP_STYLES}</style>
 </head>
 <body>
 <main class="shell">
   <div class="account-card hero hero-copy">
     <p class="identity">[&gt;_] RIFT LAB</p>
-    <h1>Sign in</h1>
-    <p>Use your ChatGPT account to access Rift Lab.</p>
-    <div class="account-actions">
-      <a class="filter" href="/signin-with-chatgpt?return_to=%2F" target="_top">Continue with ChatGPT</a>
-    </div>
+    <h1>${register ? "Claim your name." : "You have been summoned."}</h1>
+    <form class="account-login" method="post" action="${register ? "/register" : "/login"}">
+      ${namedAccounts ? `<label class="data-subtitle" for="username">Username</label>
+      <input id="username" name="username" autocomplete="username" maxlength="32" autocapitalize="none" spellcheck="false" required>` : ""}
+      <label class="data-subtitle" for="password">${namedAccounts ? "Password" : "Owner password"}</label>
+      <input id="password" name="password" type="password" autocomplete="${register ? "new-password" : "current-password"}" ${register ? 'minlength="8"' : ""} maxlength="128" required>
+      ${register ? `<label class="data-subtitle" for="confirmation">Confirm password</label>
+      <input id="confirmation" name="confirmation" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>` : ""}
+      ${message ? `<p role="alert">${message}</p>` : ""}
+      <button class="filter" type="submit">${action}</button>
+    </form>
+    ${signup ? `<div class="account-actions"><a href="${register ? "/login" : "/register"}">${register ? "Back to sign in" : "Create an account"}</a></div>` : ""}
   </div>
 </main>
 </body>
-</html>`);
-}
-
-function loginPreviewScreen() {
-  return htmlResponse(`<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#141414">
-  <title>Sign-in preview · Rift Lab</title>
-  <style>${APP_STYLES}</style>
-</head>
-<body>
-<main class="shell">
-  <div class="account-card hero hero-copy">
-    <p class="identity">[&gt;_] RIFT LAB</p>
-    <h1>You have been summoned.</h1>
-    <div class="account-login">
-      <label class="data-subtitle" for="password">Owner password</label>
-      <input id="password" type="password" disabled>
-      <button class="filter" type="button" disabled>Sign in</button>
-    </div>
-  </div>
-  <footer class="account-card">
-    <p class="dashboard-note">Design preview. Sign-in is disabled here.</p>
-    <p><a href="/#settings">Back to Settings</a></p>
-  </footer>
-</main>
-</body>
-</html>`);
+</html>`, status);
 }
 
 async function riotRequest(host, path, key) {
@@ -331,7 +486,15 @@ function deathBookmarks(frames, roster, participantId) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const userId = request.headers.get("oai-authenticated-user-id");
+    const accounts = standaloneAccounts(env);
+    const namedAccounts = Boolean(env.DB) || [...accounts.keys()].some((account) => account !== "standalone-owner");
+    const ready = (env.DB || accounts.size > 0) && /^[a-f0-9]{64}$/.test(env.RIFT_SESSION_SECRET ?? "");
+    let userId = null;
+    try {
+      if (ready) userId = await sessionAccount(request, env, accounts);
+    } catch {
+      return json({ error: "Sign-in is temporarily unavailable." }, 503);
+    }
     if (url.pathname === "/api/clips") {
       try {
         return await handleClips(request, url, env, userId);
@@ -346,16 +509,23 @@ export default {
         return json({ error: "Profile data is temporarily unavailable. Try again shortly." }, 503);
       }
     }
+    if (request.method === "POST" && (url.pathname === "/login" || url.pathname === "/logout" || url.pathname === "/register")) {
+      if (!ready) return json({ error: "Sign-in is not configured." }, 503);
+      if (request.headers.get("origin") !== url.origin) return json({ error: "Invalid request origin." }, 403);
+      if (url.pathname === "/logout") return redirectTo("/login", 303, sessionCookie("", 0));
+      try {
+        if (url.pathname === "/register") {
+          if (userId) return redirectTo("/#profile", 303);
+          if (!env.DB) return json({ error: "Account registration is unavailable on this host." }, 503);
+          return await register(request, env, accounts);
+        }
+        return await login(request, env, accounts, namedAccounts);
+      } catch (error) {
+        console.error("Rift Lab authentication error", error);
+        return loginScreen("Account access is temporarily unavailable. Try again shortly.", 503, { namedAccounts, signup: Boolean(env.DB), register: url.pathname === "/register" });
+      }
+    }
     if (request.method !== "GET") return json({ error: "Method not allowed." }, 405);
-    if (url.pathname === "/") return userId ? htmlResponse(APP_HTML) : redirectTo("/login");
-    if (url.pathname === "/login") return userId ? redirectTo("/#settings") : loginScreen();
-    if (url.pathname === "/login-preview") {
-      return userId ? loginPreviewScreen() : redirectTo("/login");
-    }
-    if (url.pathname === "/api/session") {
-      if (!userId) return json({ signedIn: false }, 401);
-      return json({ signedIn: true, email: request.headers.get("oai-authenticated-user-email") });
-    }
     if (url.pathname === "/app.webmanifest") {
       return new Response(JSON.stringify(manifest), {
         headers: { "Content-Type": "application/manifest+json; charset=utf-8" },
@@ -366,9 +536,26 @@ export default {
       return new Response(icon, { headers: { "Content-Type": "image/png" } });
     }
     const isLive = url.pathname === "/api/live-match";
+    if (url.pathname === "/register") {
+      if (!ready || !env.DB) return loginScreen("Account registration is unavailable on this host.", 503);
+      return userId ? redirectTo("/#profile") : loginScreen("", 200, { register: true, namedAccounts: true, signup: true });
+    }
+    if (url.pathname === "/login" && !ready) return loginScreen("Sign-in is not configured on this host.", 503);
+    const signedIn = Boolean(userId);
+    if (url.pathname === "/") {
+      if (!signedIn) return redirectTo("/login");
+      // The original snapshot belongs to the preconfigured installation, not a new account.
+      const html = accounts.has(userId) ? APP_HTML : APP_HTML.replace(
+        /(<script id="player-stats" type="application\/json">)[\s\S]*?(<\/script>)/,
+        '$1{"riotId":"","region":"OCE","asOf":null,"source":"Riot Games API","sourceUrl":"https://developer.riotgames.com/docs/lol","matches":[],"ranks":[],"mastery":[]}$2',
+      );
+      return htmlResponse(html);
+    }
+    if (url.pathname === "/login") return signedIn ? redirectTo("/#settings") : loginScreen("", 200, { namedAccounts, signup: Boolean(env.DB) });
+    if (url.pathname === "/api/session") return json({ signedIn, username: userId }, signedIn ? 200 : 401);
     const isDeaths = url.pathname === "/api/death-bookmarks";
     if (!isLive && !isDeaths && url.pathname !== "/api/player-stats") return json({ error: "Not found." }, 404);
-    if (!userId) return json({ error: "Sign in to Rift Lab." }, 401);
+    if (!signedIn) return json({ error: "Sign in to Rift Lab." }, 401);
     const region = url.searchParams.get("region") ?? "";
     const playerId = url.searchParams.get("riotId") ?? "";
     const parts = playerId.split("#").map((part) => part.trim());

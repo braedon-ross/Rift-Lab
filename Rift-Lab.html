@@ -1075,11 +1075,11 @@
         <header class="bar"><h2 id="account-access-title">Session</h2></header>
         <div class="data-inner">
           <p id="account-status" role="status">Checking your session…</p>
-          <p id="account-email" hidden></p>
           <div class="account-actions">
-            <a class="filter" href="/login-preview">Preview standalone sign-in</a>
-            <a class="filter" id="account-sign-in" href="/signin-with-chatgpt?return_to=%2F%23settings" target="_top" hidden>Continue with ChatGPT</a>
-            <a class="filter" id="account-sign-out" href="/signout-with-chatgpt?return_to=%2Flogin" target="_top" hidden>Sign out</a>
+            <a class="filter" id="account-sign-in" href="/login" hidden>Sign in</a>
+            <form id="account-sign-out" method="post" action="/logout" hidden>
+              <button class="filter" type="submit">Sign out</button>
+            </form>
           </div>
         </div>
       </section>
@@ -2327,9 +2327,9 @@
   function renderPlayer() {
     const [name, tag] = player.riotId.split("#");
     const tagline = document.createElement("span");
-    tagline.textContent = "#" + tag;
-    element("player-name").replaceChildren(name, tagline);
-    element("player-meta").textContent = [player.region, player.level ? "Level " + player.level : "", viewDate(player.asOf)].filter(Boolean).join(" / ");
+    tagline.textContent = tag ? "#" + tag : "";
+    element("player-name").replaceChildren(name || "My Stats", tagline);
+    element("player-meta").textContent = [player.region, player.level ? "Level " + player.level : "", player.asOf ? viewDate(player.asOf) : ""].filter(Boolean).join(" / ");
     element("player-icon").replaceChildren();
     if (Number.isSafeInteger(player.profileIconId) && player.profileIconId > 0) {
       const assetVersion = /^\d+\.\d+\.\d+$/.test(player.assetVersion) ? player.assetVersion : "16.23.1";
@@ -2355,8 +2355,9 @@
     link.textContent = player.source + " ↗";
     link.target = "_blank";
     link.rel = "noopener noreferrer";
-    element("dashboard-provenance").replaceChildren(link, " · " + viewDate(player.asOf) +
-      ". Games under five minutes are excluded from averages. " + (player.roleSource ?? ""));
+    element("dashboard-provenance").replaceChildren(...(player.asOf ? [link, " · " + viewDate(player.asOf) +
+      ". Games under five minutes are excluded from averages. " + (player.roleSource ?? "")] :
+      ["Enter your Riot ID and region to load recent matches."]));
     renderDashboard();
   }
 
@@ -2405,7 +2406,7 @@
     }
     player = snapshot;
     renderPlayer();
-    element("show-own-player").hidden = playerKey(player.riotId, player.region.toLowerCase()) === playerKey(ownPlayer.riotId, ownRegion);
+    element("show-own-player").hidden = !ownPlayer.riotId || playerKey(player.riotId, player.region.toLowerCase()) === playerKey(ownPlayer.riotId, ownRegion);
   }
 
   function setLookupStatus(message, refreshing = false) {
@@ -2484,7 +2485,10 @@
       input.blur();
       loadPlayer(riotId, regions.value);
     });
-    element("refresh-stats").addEventListener("click", () => loadPlayer(player.riotId, player.region.toLowerCase(), true));
+    element("refresh-stats").addEventListener("click", () => {
+      if (player.riotId) loadPlayer(player.riotId, player.region.toLowerCase(), true);
+      else element("player-lookup").requestSubmit();
+    });
     element("show-own-player").addEventListener("click", () => {
       input.value = ownPlayer.riotId;
       regions.value = ownRegion;
@@ -3787,11 +3791,10 @@
 
   async function checkSettingsSession() {
     const status = element("account-status");
-    const email = element("account-email");
     const signIn = element("account-sign-in");
     const signOut = element("account-sign-out");
     status.textContent = "Checking your session…";
-    email.hidden = signIn.hidden = signOut.hidden = true;
+    signIn.hidden = signOut.hidden = true;
     if (!statsApi) {
       status.textContent = "Sign-in is available on the hosted Rift Lab site.";
       return;
@@ -3799,7 +3802,7 @@
     try {
       const response = await fetch("/api/session", { cache: "no-store", redirect: "manual" });
       if (response.status === 401 || response.type === "opaqueredirect") {
-        status.textContent = "Sign in to Rift Lab with your ChatGPT account.";
+        status.textContent = "Sign in with your Rift Lab credentials.";
         signIn.hidden = false;
         return;
       }
@@ -3808,9 +3811,8 @@
       }
       const session = await response.json();
       if (session.signedIn !== true) throw new Error("Session unavailable");
-      status.textContent = "Signed in with ChatGPT";
-      email.textContent = session.email ?? "";
-      email.hidden = !session.email;
+      status.textContent = session.username && session.username !== "standalone-owner"
+        ? "Signed in as " + session.username : "Signed in as the Rift Lab owner";
       signOut.hidden = false;
     } catch {
       status.textContent = "Couldn’t check your session. Reload the page to retry.";
