@@ -153,14 +153,12 @@
     background: var(--surface); color: var(--strong); font-size: 16px;
   }
   .account-login button { justify-self: start; }
-  .account-grid { display: grid; grid-template-columns: minmax(225px, .8fr) minmax(0, 1.7fr); gap: 14px; margin-top: 14px; }
-  .account-grid .data-inner { padding: 16px; }
-  .account-grid h3, .account-grid legend { font-size: .875rem; font-weight: 700; }
-  .account-grid p { overflow-wrap: anywhere; }
-  .account-profile { display: grid; gap: 4px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
-  .account-lookup { display: grid; gap: 8px; margin-top: 8px; }
-  .account-lookup button { justify-self: start; }
-  .account-profile p, .account-help { color: var(--muted); }
+  .settings-grid { display: grid; grid-template-columns: minmax(225px, .8fr) minmax(0, 1.7fr); gap: 14px; margin-top: 14px; }
+  .settings-grid .data-inner { padding: 16px; }
+  .settings-grid h3, .settings-grid legend { font-size: .875rem; font-weight: 700; }
+  .settings-grid p { overflow-wrap: anywhere; }
+  .default-lookup { display: grid; gap: 8px; margin-top: 8px; }
+  .default-lookup button { justify-self: start; }
   .theme-picker { border: 0; padding: 0; margin: 0 0 16px; min-width: 0; }
   .theme-picker legend { margin-bottom: 8px; padding: 0; }
   .theme-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -177,7 +175,7 @@
   .theme-swatch[data-theme="charcoal"] { --background: #141414; --surface: #333; --accent: #e8e8e8; --outline: #777; }
   .preference-toggle { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
   .account-help { font-size: .8125rem; margin-top: 10px; }
-  @media (max-width: 720px) { .account-grid { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 720px) { .settings-grid { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 370px) { .theme-options { grid-template-columns: minmax(0, 1fr); } }
 
   .controls { margin: 18px 0; display: flex; flex-wrap: wrap; gap: 10px; }
@@ -192,6 +190,7 @@
   }
   .search input::placeholder { color: var(--muted); }
   .search kbd { padding: 0 6px; border: 1px solid var(--border); color: var(--muted); }
+  .role-button .role-rating { margin-left: 6px; color: var(--accent); font-size: .8em; }
   .filters, .role-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
   .filter, .role-button {
     background: var(--panel); border: 1px solid var(--border); padding: 7px 11px;
@@ -387,9 +386,6 @@
   }
   .duo-list > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   @media (max-width: 900px) { .duo-list { grid-template-columns: minmax(0, 1fr); } }
-  .role-tier-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
-  .role-tier-chip { padding: 4px 8px; border: 1px solid var(--border); border-radius: var(--control-radius); font-size: .8rem; }
-  .role-tier-chip strong { color: var(--accent); }
   .role-tier-list .data-table-wrap { max-height: 440px; overflow: auto; }
   .duo-tier { margin-left: 4px; font-size: .8rem; color: var(--accent); }
   .duo-card { border: 1px solid var(--outline); border-radius: var(--radius); background: var(--panel); }
@@ -473,7 +469,7 @@
   .stats-refresh-note { color: #c7c7c7; margin: 8px 0 0; font-size: 13px; }
   #home-view .dashboard-controls { margin: 14px 0; justify-content: start; gap: 10px; }
   .stats-lookup { position: relative; min-width: 150px; flex: 1 1 240px; }
-  .stats-lookup input, #home-view select, #live-region, #account-region {
+  .stats-lookup input, #home-view select, #live-region, #default-riot-region {
     display: block; min-height: 38px; border: 1px solid var(--border); border-radius: var(--control-radius);
     background: var(--surface); color: var(--strong); padding: 6px 9px; font: inherit; font-size: 13px;
   }
@@ -663,7 +659,6 @@
       <a href="#live" id="live-link">Live Match</a>
       <a href="#draft" id="draft-link">Champ Select</a>
       <a href="#champions" id="champions-link">Champions</a>
-      <a href="#account" id="account-link">Account</a>
       <a href="#profile" id="profile-link">Profile</a>
     </nav>
     <span id="patch-label"></span>
@@ -827,7 +822,6 @@
       <kbd aria-hidden="true">/</kbd>
     </label>
     <div class="filters" id="filters" role="group" aria-label="Filter by role"></div>
-    <button type="button" class="filter" id="watchlist-filter" aria-pressed="false">Watchlist</button>
   </div>
 
   <div class="terminal">
@@ -848,7 +842,6 @@
           <span id="champion-portrait"></span>
           <h2 class="champion-name" id="champion-name" tabindex="-1"></h2>
         </div>
-        <div class="role-tier-chips" id="champion-role-tiers" role="group" aria-label="Champion tiers by position"></div>
         <div class="role-tabs" id="role-tabs" role="group" aria-label="Read role note"></div>
         <article class="note" aria-labelledby="note-title">
           <h3 id="note-title"></h3>
@@ -881,8 +874,6 @@
           </div>
         </details>
         <div class="detail-footer">
-          <button type="button" class="filter" id="watchlist-toggle" aria-pressed="false">Watchlist</button>
-          <span id="watchlist-status" role="status" hidden></span>
           <span id="reviewed"></span>
           <a id="download" href="#">Download .md</a>
         </div>
@@ -891,11 +882,11 @@
   </div>
   </div>
 
-  <section class="app-view" id="account-view" aria-labelledby="account-title" hidden>
+  <section class="app-view" id="settings-view" aria-labelledby="settings-title" hidden>
     <header class="hero hero-copy">
-      <h1 id="account-title">Account</h1>
+      <h1 id="settings-title" tabindex="-1">Settings</h1>
     </header>
-    <div class="account-grid">
+    <div class="settings-grid">
       <section class="data-panel" aria-labelledby="account-access-title">
         <header class="bar"><h2 id="account-access-title">Session</h2></header>
         <div class="data-inner">
@@ -903,20 +894,8 @@
           <p id="account-email" hidden></p>
           <div class="account-actions">
             <a class="filter" href="/login-preview">Preview standalone sign-in</a>
-            <a class="filter" id="account-sign-in" href="/signin-with-chatgpt?return_to=%2F%23account" target="_top" hidden>Continue with ChatGPT</a>
+            <a class="filter" id="account-sign-in" href="/signin-with-chatgpt?return_to=%2F%23settings" target="_top" hidden>Continue with ChatGPT</a>
             <a class="filter" id="account-sign-out" href="/signout-with-chatgpt?return_to=%2Flogin" target="_top" hidden>Sign out</a>
-          </div>
-          <div class="account-profile">
-            <h3>Default Riot lookup</h3>
-            <p class="account-help">Prefills the lookup in My Stats and Live Match.</p>
-            <form class="account-lookup" id="account-lookup">
-              <label class="stats-lookup"><span class="data-subtitle">Riot ID</span>
-                <input id="account-riot-id" placeholder="GameName#TAG" maxlength="64" autocomplete="off" spellcheck="false" required>
-              </label>
-              <label class="data-subtitle">Region <select id="account-region"></select></label>
-              <button type="submit" class="filter">Save default lookup</button>
-              <p id="account-lookup-status" class="account-help" role="status" hidden></p>
-            </form>
           </div>
         </div>
       </section>
@@ -1009,6 +988,20 @@
           </details>
         </div>
       </section>
+      <section class="data-panel" aria-labelledby="profile-lookup-title">
+        <header class="bar"><h2 id="profile-lookup-title">Default Riot lookup</h2></header>
+        <div class="data-inner">
+          <p class="account-help">Prefills My Stats and Live Match in this browser.</p>
+          <form class="default-lookup" id="default-lookup">
+            <label class="stats-lookup"><span class="data-subtitle">Riot ID</span>
+              <input id="default-riot-id" placeholder="GameName#TAG" maxlength="64" autocomplete="off" spellcheck="false" required>
+            </label>
+            <label class="data-subtitle">Region <select id="default-riot-region"></select></label>
+            <button type="submit" class="filter">Save default lookup</button>
+            <p id="default-lookup-status" class="account-help" role="status" hidden></p>
+          </form>
+        </div>
+      </section>
     </div>
     <section class="data-panel profile-showcase" id="profile-showcase" aria-labelledby="profile-showcase-title" hidden>
       <header class="bar"><h2 id="profile-showcase-title">About</h2></header>
@@ -1048,6 +1041,7 @@
 
   <footer class="status">
     <span class="keyboard-hint" id="catalogue-hint" hidden>/ search &nbsp;·&nbsp; ↑ ↓ browse &nbsp;·&nbsp; Enter open</span>
+    <a href="#settings" id="settings-link">Settings</a>
     <a href="https://www.leagueoflegends.com/en-au/news/game-updates/league-of-legends-patch-26-23-notes/" id="patch-notes">Riot patch notes ↗</a>
     <p class="attribution">Rift Lab is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p>
   </footer>
@@ -1089,11 +1083,6 @@
   let activeRole = "Support";
   let results = champions;
   let fileUrl;
-  const storedWatchlist = readBrowserSetting("rift-lab.watchlist");
-  const watchlist = new Set(Array.isArray(storedWatchlist) ? storedWatchlist.filter((id) => typeof id === "string") : []);
-  const watchlistFilter = element("watchlist-filter");
-  const watchlistToggle = element("watchlist-toggle");
-  let onlyWatchlist = false;
   const championReference = element("champion-reference");
   const championSkins = element("champion-skins");
   const championTricks = element("champion-tricks");
@@ -1212,7 +1201,6 @@
     const needle = normalize(query.value);
     results = champions.filter((champion) =>
       normalize(champion.name).includes(needle) &&
-      (!onlyWatchlist || watchlist.has(champion.id)) &&
       (activeFilter === "All" || Object.hasOwn(champion.notes, activeFilter))
     );
     if (!results.includes(activeChampion)) activeChampion = results[0];
@@ -1249,27 +1237,6 @@
     revealCurrentRow();
   }
 
-  watchlistFilter.addEventListener("click", () => {
-    onlyWatchlist = !onlyWatchlist;
-    watchlistFilter.setAttribute("aria-pressed", String(onlyWatchlist));
-    renderDirectory();
-  });
-  watchlistToggle.addEventListener("click", () => {
-    if (!activeChampion) return;
-    const removing = watchlist.has(activeChampion.id);
-    if (removing) watchlist.delete(activeChampion.id);
-    else watchlist.add(activeChampion.id);
-    const saved = saveBrowserSetting("rift-lab.watchlist", [...watchlist]);
-    const status = element("watchlist-status");
-    status.hidden = false;
-    status.textContent = (removing ? "Removed " : "Saved ") + activeChampion.name +
-      (saved ? "." : " for this page only. Browser storage is unavailable.");
-    if (onlyWatchlist && removing) {
-      renderDirectory();
-      watchlistFilter.focus();
-    } else renderChampion();
-  });
-
   function currentRow() {
     return directory.querySelector('[aria-current="true"]');
   }
@@ -1295,7 +1262,6 @@
 
   function selectChampion(champion) {
     activeChampion = champion;
-    element("watchlist-status").hidden = true;
     updateSelection();
   }
 
@@ -1305,21 +1271,16 @@
     updateChampionReference();
     if (!activeChampion) {
       element("file-path").textContent = "No file selected";
-      element("empty").textContent = onlyWatchlist && !watchlist.size
-        ? "Your watchlist is empty. Turn off the Watchlist filter, pick a champion, and add them."
-        : "No champions match your search.";
+      element("empty").textContent = "No champions match your search.";
       return;
     }
 
     const { id, name, notes, patch, reviewed, markdown } = activeChampion;
-    watchlistToggle.setAttribute("aria-pressed", String(watchlist.has(id)));
-    watchlistToggle.textContent = watchlist.has(id) ? "Saved to watchlist" : "Add to watchlist";
     const supported = roles.filter((role) => Object.hasOwn(notes, role));
     if (!supported.includes(activeRole)) activeRole = supported[0];
 
     element("file-path").textContent = "> read ./champions/" + id + ".md";
     element("champion-name").textContent = name;
-    renderChampionRoleTiers(id);
     element("champion-portrait").replaceChildren(portrait(activeChampion, "eager"));
     element("reviewed").textContent = "Patch " + patch + " · Reviewed " + reviewed;
 
@@ -1330,6 +1291,14 @@
 
     roleTabs.replaceChildren(...supported.map((role) => {
       const choice = button(role, "role-button");
+      const rating = championRoleTier(id, role);
+      if (rating) {
+        const grade = document.createElement("span");
+        grade.className = "role-rating";
+        grade.textContent = rating.tier ? rating.tier + " · " + rating.winRate.toFixed(1) + "%" : "Small sample";
+        choice.append(grade);
+        choice.title = "Patch " + draft.patch + " · " + draft.bracket + " · " + draft.source;
+      }
       choice.dataset.role = role;
       choice.addEventListener("click", () => {
         activeRole = role;
@@ -2046,27 +2015,7 @@
     const games = sample.picks.reduce((count, [, , matches]) => count + matches, 0);
     const winRate = Number((100 - sample.baseline).toFixed(1));
     const tier = games >= roleTierMinimumGames ? roleTierBands.find(([, minimum]) => winRate >= minimum)?.[0] : null;
-    return { tier, winRate, games, url: sample.url };
-  }
-
-  function renderChampionRoleTiers(championId) {
-    const scope = "Patch " + draft.patch + " · " + draft.bracket + " · " + draft.source;
-    element("champion-role-tiers").replaceChildren(...draftRoles.map((role) => {
-      const rating = championRoleTier(championId, role);
-      const chip = document.createElement(rating ? "a" : "span");
-      chip.className = "role-tier-chip";
-      chip.title = scope;
-      if (rating) {
-        chip.href = rating.url;
-        chip.target = "_blank";
-        chip.rel = "noopener noreferrer";
-      }
-      const grade = document.createElement("strong");
-      grade.textContent = rating?.tier ? rating.tier + " · " + rating.winRate.toFixed(1) + "%" :
-        rating ? "Small sample" : "Unranked";
-      chip.append(role + " · ", grade);
-      return chip;
-    }));
+    return { tier, winRate, games };
   }
 
   function renderDraftRoleTiers() {
@@ -3092,7 +3041,7 @@
     });
   }
 
-  async function checkAccountSession() {
+  async function checkSettingsSession() {
     const status = element("account-status");
     const email = element("account-email");
     const signIn = element("account-sign-in");
@@ -3392,18 +3341,21 @@
     const browse = route === "champions";
     const draftOpen = route === "draft" || route === "duo";
     const liveOpen = route === "live";
-    const accountOpen = route === "account";
+    const settingsOpen = route === "settings" || route === "account";
     const profileOpen = route === "profile";
-    element("home-view").hidden = browse || draftOpen || liveOpen || accountOpen || profileOpen;
+    element("home-view").hidden = browse || draftOpen || liveOpen || settingsOpen || profileOpen;
     element("profile-view").hidden = !profileOpen;
     element("profile-link").setAttribute("aria-current", profileOpen ? "page" : "false");
     if (profileOpen) loadProfile(championId);
     else ++profileVersion;
-    const account = element("account-view");
-    const enteringAccount = accountOpen && account.hidden;
-    account.hidden = !accountOpen;
-    element("account-link").setAttribute("aria-current", accountOpen ? "page" : "false");
-    if (enteringAccount) checkAccountSession();
+    const settings = element("settings-view");
+    const enteringSettings = settingsOpen && settings.hidden;
+    settings.hidden = !settingsOpen;
+    element("settings-link").setAttribute("aria-current", settingsOpen ? "page" : "false");
+    if (enteringSettings) {
+      checkSettingsSession();
+      element("settings-title").focus();
+    }
     element("live-view").hidden = !liveOpen;
     element("live-link").setAttribute("aria-current", liveOpen ? "page" : "false");
     element("draft-view").hidden = !draftOpen;
@@ -3417,18 +3369,16 @@
     if (selected) {
       query.value = "";
       activeFilter = "All";
-      onlyWatchlist = false;
-      watchlistFilter.setAttribute("aria-pressed", "false");
       activeChampion = selected;
     }
     renderDirectory();
     if (selected) element("champion-name").focus();
   }
 
-  function setupAccountLookup() {
-    const input = element("account-riot-id");
-    const region = element("account-region");
-    const status = element("account-lookup-status");
+  function setupDefaultLookup() {
+    const input = element("default-riot-id");
+    const region = element("default-riot-region");
+    const status = element("default-lookup-status");
     const key = "rift-lab.default-lookup";
     const saved = readBrowserSetting(key);
     for (const [code, label] of Object.entries(playerRegions)) region.append(new Option(label, code));
@@ -3445,7 +3395,7 @@
       input.removeAttribute("aria-invalid");
       status.hidden = true;
     });
-    element("account-lookup").addEventListener("submit", (event) => {
+    element("default-lookup").addEventListener("submit", (event) => {
       event.preventDefault();
       const riotId = parseRiotId(input.value);
       status.hidden = false;
@@ -3610,7 +3560,7 @@
   setupAsciiRain();
   setupDashboard();
   setupLiveMatch();
-  setupAccountLookup();
+  setupDefaultLookup();
   setupProfiles();
   setupDraft();
   window.addEventListener("hashchange", showView);

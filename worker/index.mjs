@@ -89,7 +89,7 @@ function loginPreviewScreen() {
   </div>
   <footer class="account-card">
     <p class="dashboard-note">Design preview. Sign-in is disabled here.</p>
-    <p><a href="/#account">Back to Account</a></p>
+    <p><a href="/#settings">Back to Settings</a></p>
   </footer>
 </main>
 </body>
@@ -341,7 +341,7 @@ export default {
     }
     if (request.method !== "GET") return json({ error: "Method not allowed." }, 405);
     if (url.pathname === "/") return userId ? htmlResponse(APP_HTML) : redirectTo("/login");
-    if (url.pathname === "/login") return userId ? redirectTo("/#account") : loginScreen();
+    if (url.pathname === "/login") return userId ? redirectTo("/#settings") : loginScreen();
     if (url.pathname === "/login-preview") {
       return userId ? loginPreviewScreen() : redirectTo("/login");
     }
