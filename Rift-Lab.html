@@ -457,6 +457,10 @@
   .friend-list { list-style: none; padding: 0; margin: 10px 0 0; }
   .friend-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--border); }
   .friend-list .friend-chat-button { margin-left: auto; }
+  .messages-list { margin-top: 14px; }
+  .messages-list .friend-list li { padding: 9px 0; }
+  .build-skill-table thead th[data-suggested] { border-bottom: 1px dashed var(--accent); }
+  .build-skill-table td[data-suggested][data-picked] { outline: 1px dashed var(--accent); outline-offset: -2px; }
   .friend-chat {
     width: min(600px, calc(100% - 24px)); max-height: 90dvh; overflow: auto;
     padding: 16px; border: 1px solid var(--outline); border-radius: var(--radius);
@@ -835,6 +839,7 @@
       <a href="#draft" id="draft-link">Champ Select</a>
       <a href="#champions" id="champions-link">Champions</a>
       <a href="#profile" id="profile-link">Profile</a>
+      <a href="#messages" id="messages-link">Messages</a>
     </nav>
     <span id="patch-label"></span>
   </header>
@@ -1107,6 +1112,17 @@
         </div>
       </section>
     </div>
+  </section>
+
+  <section class="app-view" id="messages-view" aria-labelledby="messages-title" hidden>
+    <header class="hero hero-copy"><h1 id="messages-title">Messages</h1></header>
+    <section class="data-panel messages-list" aria-labelledby="message-friends-title">
+      <header class="bar"><h2 id="message-friends-title">Friends</h2><a href="#profile">Manage friends</a></header>
+      <div class="data-inner">
+        <p id="message-friends-status" role="status"></p>
+        <ul class="friend-list" id="message-friends"></ul>
+      </div>
+    </section>
   </section>
 
   <section class="app-view" id="profile-view" aria-labelledby="profile-title" hidden>
@@ -1787,6 +1803,31 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  function buildSkillPlan(guide) {
+    if (!guide.source) return { sequence: guide.skills, observed: guide.skills.length };
+    const champion = guide.champ;
+    let sequence = guide.skills;
+    // The source's Aphelios timeline includes automatic ultimate ranks.
+    if (champion === "aphelios") sequence = sequence.replaceAll("R", "");
+    const observed = sequence.length;
+    const caps = champion === "udyr" ? { Q: 6, W: 6, E: 6, R: 6 } :
+      ["jayce", "aphelios"].includes(champion) ? { Q: 6, W: 6, E: 6, R: 0 } :
+      champion === "yuumi" ? { Q: 6, W: 6, E: 6, R: 3 } : { Q: 5, W: 5, E: 5, R: 3 };
+    const priority = [...new Set((guide.priority + "QWER").split(""))];
+    const ranks = Object.fromEntries([... "QWER"].map((key) => [key, sequence.split(key).length - 1]));
+    while (sequence.length < 18) {
+      const level = sequence.length + 1;
+      const ultimate = !["udyr", "aphelios", "jayce"].includes(champion) &&
+        caps.R > ranks.R && level >= [6, 11, 16][ranks.R];
+      const point = ultimate ? "R" : priority.find((key) =>
+        ranks[key] < caps[key] && (key !== "R" || champion === "udyr"));
+      if (!point) break;
+      ranks[point]++;
+      sequence += point;
+    }
+    return { sequence, observed };
+  }
+
   function renderChampionBuild() {
     const host = element("champion-build-content");
     const champion = activeChampion;
@@ -1890,11 +1931,18 @@
         const skills = buildPanel("Ability order");
         skills.classList.add("build-skills");
         const max = document.createElement("p");
-        const sequence = Array.from(guide.skills);
+        const plan = buildSkillPlan(guide);
+        const sequence = Array.from(plan.sequence);
         const order = guide.priority || Array.from("QWE")
           .sort((a, b) => guide.skills.lastIndexOf(a) - guide.skills.lastIndexOf(b)).join("");
         max.textContent = "Max " + [...order].join(" → ") +
-          (guide.source ? " · Levels 1–" + sequence.length + " from the source" : "");
+          (guide.champ === "aphelios" ? " · Q Attack damage, W Attack speed, E Lethality" : "");
+        if (plan.observed < sequence.length) {
+          const note = document.createElement("p");
+          note.className = "data-subtitle";
+          note.textContent = "Dashed cells show suggested remaining points.";
+          skills.append(note);
+        }
         const track = document.createElement("div");
         track.className = "build-skill-track";
         track.setAttribute("role", "region");
@@ -1907,6 +1955,7 @@
           const cell = document.createElement("th");
           cell.scope = "col";
           cell.textContent = label;
+          if (label > plan.observed) cell.dataset.suggested = "";
           levels.append(cell);
         }
         const body = table.createTBody();
@@ -1916,11 +1965,12 @@
           ability.scope = "row";
           ability.textContent = letter;
           row.append(ability);
-          for (const point of sequence) {
+          for (const [index, point] of sequence.entries()) {
             const cell = row.insertCell();
             if (point === letter) {
               cell.textContent = letter;
               cell.dataset.picked = "";
+              if (index >= plan.observed) cell.dataset.suggested = "";
               if (letter === "R" && guide.champ !== "udyr") cell.dataset.ultimate = "";
             }
           }
@@ -3373,7 +3423,7 @@
           if (person.relationship === "friend") {
             const chat = button("Chat", "filter friend-chat-button");
             chat.setAttribute("aria-label", "Chat with " + person.name);
-            chat.addEventListener("click", () => openFriendChat(person));
+            chat.addEventListener("click", () => { location.hash = "#messages/" + person.code; });
             row.append(chat);
           } else row.append(label);
           return row;
@@ -3521,11 +3571,41 @@
     });
   }
 
+  let messageListVersion = 0;
+
+  async function loadMessageFriends(code) {
+    const ticket = ++messageListVersion;
+    const list = element("message-friends");
+    const status = element("message-friends-status");
+    list.replaceChildren();
+    status.textContent = "Loading friends…";
+    try {
+      const data = await ownSocialProfile(true);
+      if (ticket !== messageListVersion) return;
+      const friends = data.friends.filter((person) => person.relationship === "friend");
+      status.textContent = friends.length ? "" : "Accepted friends will appear here.";
+      list.replaceChildren(...friends.map((person) => {
+        const row = document.createElement("li");
+        const chat = button("Chat", "filter friend-chat-button");
+        chat.setAttribute("aria-label", "Chat with " + person.name);
+        chat.addEventListener("click", () => openFriendChat(person));
+        row.append(profileLink(person.code, person.name), chat);
+        return row;
+      }));
+      const selected = friends.find((person) => person.code === code);
+      if (selected) openFriendChat(selected);
+      else if (code) status.textContent = "Chat is available between accepted friends.";
+    } catch (error) {
+      if (ticket === messageListVersion) status.textContent = error.message;
+    }
+  }
+
   let activeFriendChat;
   const friendChatClock = new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "short" });
 
   function openFriendChat(friend) {
     const dialog = element("friend-chat");
+    if (dialog.open) return;
     const chat = { friend, lastId: null, revision: 0 };
     activeFriendChat = chat;
     element("friend-chat-title").textContent = "Chat with " + friend.name;
@@ -4007,7 +4087,16 @@
     const liveOpen = route === "live";
     const settingsOpen = route === "settings" || route === "account";
     const profileOpen = route === "profile";
-    element("home-view").hidden = browse || draftOpen || liveOpen || settingsOpen || profileOpen;
+    const messagesOpen = route === "messages";
+    element("messages-view").hidden = !messagesOpen;
+    element("messages-link").setAttribute("aria-current", messagesOpen ? "page" : "false");
+    if (messagesOpen) loadMessageFriends(championId);
+    else {
+      ++messageListVersion;
+      const chat = element("friend-chat");
+      if (chat.open) chat.close();
+    }
+    element("home-view").hidden = browse || draftOpen || liveOpen || settingsOpen || profileOpen || messagesOpen;
     element("profile-view").hidden = !profileOpen;
     element("profile-link").setAttribute("aria-current", profileOpen ? "page" : "false");
     if (profileOpen) loadProfile(championId);
