@@ -372,6 +372,12 @@
   .main-slot-clear { justify-self: start; min-height: 32px; }
   .profile-discoverable { display: flex; align-items: center; min-height: 44px; gap: 8px; font-size: .875rem; }
   .profile-discoverable input { width: auto; accent-color: var(--accent); }
+  .clip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+  .clip-card { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--surface); }
+  .clip-card h3 { margin: 0; padding: 8px 12px; overflow-wrap: anywhere; }
+  .clip-card video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #0c0c0c; }
+  .clip-card button { margin: 8px; }
+  .clip-form { margin-bottom: 14px; }
   .profile-showcase { margin-top: 14px; }
   .profile-bio { color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
   .profile-showcase h3 { margin: 12px 0 7px; font-size: .875rem; }
@@ -1149,6 +1155,20 @@
         <p class="profile-bio" id="profile-bio"></p>
         <h3 id="profile-mains-title">Champion mains</h3>
         <ul class="profile-mains" id="profile-mains"></ul>
+      </div>
+    </section>
+
+    <section class="data-panel profile-showcase" id="profile-clips" aria-labelledby="profile-clips-title" hidden>
+      <header class="bar"><h2 id="profile-clips-title">Clips</h2></header>
+      <div class="data-inner">
+        <form class="profile-form clip-form" id="clip-upload" hidden>
+          <label class="data-subtitle">Title <input id="clip-title" maxlength="60" required></label>
+          <label class="data-subtitle">Video <input id="clip-file" type="file" accept="video/mp4,video/webm,.mp4,.webm" required></label>
+          <button class="filter" type="submit">Upload clip</button>
+          <p class="account-help">Up to five clips. MP4 or WebM, 20 MB per clip.</p>
+        </form>
+        <p id="clip-status" class="account-help" role="status"></p>
+        <div class="clip-grid" id="clip-grid"></div>
       </div>
     </section>
     <section class="data-panel profile-wishlist" id="profile-wishlist" aria-labelledby="profile-wishlist-title" hidden>
@@ -3024,6 +3044,9 @@
     element("profile-owner").hidden = true;
     element("profile-wishlist").hidden = true;
     element("profile-showcase").hidden = true;
+    activeClipGallery = null;
+    element("profile-clips").hidden = true;
+    element("clip-grid").replaceChildren();
     status.textContent = "Loading profile…";
     try {
       const data = code ? await socialApi({ code }) : await ownSocialProfile(true);
@@ -3072,6 +3095,7 @@
       showProfileArt(profile.avatar, profile.banner);
       showProfileTitle(profile.flair);
       renderProfileShowcase(profile);
+      loadClips(profile.code, !code);
       if (profile.riotId) {
         identity.textContent = profile.riotId;
         identity.hidden = false;
@@ -3104,6 +3128,98 @@
     } catch (error) {
       if (ticket === profileVersion) status.textContent = error.message;
     }
+  }
+
+
+  let activeClipGallery;
+
+  async function clipApi(method, params, file) {
+    const response = await fetch("/api/clips?" + new URLSearchParams(params), {
+      method, body: file, cache: "no-store",
+      headers: file ? { "Content-Type": file.type || (/\.webm$/i.test(file.name) ? "video/webm" : "video/mp4") } : undefined,
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data) throw new Error(data?.error ?? "Couldn’t load profile clips.");
+    return data;
+  }
+
+  async function loadClips(code, editable) {
+    const gallery = { code, editable };
+    activeClipGallery = gallery;
+    const status = element("clip-status");
+    const grid = element("clip-grid");
+    const form = element("clip-upload");
+    element("profile-clips").hidden = false;
+    form.hidden = true;
+    form.reset();
+    form.querySelector("button").disabled = false;
+    grid.replaceChildren();
+    status.textContent = "Loading clips…";
+    try {
+      const { clips } = await clipApi("GET", { profile: code });
+      if (activeClipGallery !== gallery) return;
+      form.hidden = !editable;
+      status.textContent = clips.length ? "" : "No clips yet.";
+      grid.replaceChildren(...clips.map((clip) => {
+        const card = document.createElement("article");
+        card.className = "clip-card";
+        const title = document.createElement("h3");
+        title.textContent = clip.title;
+        const video = document.createElement("video");
+        video.controls = true;
+        video.playsInline = true;
+        video.preload = "none";
+        video.setAttribute("aria-label", clip.title);
+        video.src = "/api/clips?" + new URLSearchParams({ id: clip.id });
+        card.append(title, video);
+        if (editable) {
+          const remove = button("Remove clip", "filter");
+          remove.setAttribute("aria-label", "Remove clip " + clip.title);
+          remove.addEventListener("click", async () => {
+            if (!window.confirm("Permanently remove this clip from your profile?")) return;
+            remove.disabled = true;
+            try {
+              await clipApi("DELETE", { id: clip.id });
+              if (activeClipGallery === gallery) await loadClips(code, editable);
+            } catch (error) {
+              if (activeClipGallery === gallery) status.textContent = error.message;
+              remove.disabled = false;
+            }
+          });
+          card.append(remove);
+        }
+        return card;
+      }));
+    } catch (error) {
+      if (activeClipGallery === gallery) status.textContent = error.message;
+    }
+  }
+
+  function setupClipUpload() {
+    const form = element("clip-upload");
+    const submit = form.querySelector("button");
+    const status = element("clip-status");
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const gallery = activeClipGallery;
+      const file = element("clip-file").files[0];
+      if (!gallery?.editable || !file || submit.disabled) return;
+      if (file.size > 20 * 1024 * 1024) {
+        status.textContent = "Choose a video up to 20 MB.";
+        return;
+      }
+      submit.disabled = true;
+      status.textContent = "Uploading clip…";
+      try {
+        await clipApi("POST", { title: element("clip-title").value.trim() }, file);
+        if (activeClipGallery !== gallery) return;
+        await loadClips(gallery.code, true);
+      } catch (error) {
+        if (activeClipGallery === gallery) status.textContent = error.message;
+      } finally {
+        if (activeClipGallery === gallery) submit.disabled = false;
+      }
+    });
   }
 
   let activeFriendChat;
@@ -3596,7 +3712,11 @@
     element("profile-view").hidden = !profileOpen;
     element("profile-link").setAttribute("aria-current", profileOpen ? "page" : "false");
     if (profileOpen) loadProfile(championId);
-    else ++profileVersion;
+    else {
+      ++profileVersion;
+      activeClipGallery = null;
+      element("clip-grid").replaceChildren();
+    }
     const settings = element("settings-view");
     const enteringSettings = settingsOpen && settings.hidden;
     settings.hidden = !settingsOpen;
@@ -3835,6 +3955,7 @@
   setupDefaultLookup();
   setupProfiles();
   setupFriendChat();
+  setupClipUpload();
   setupDraft();
   window.addEventListener("hashchange", showView);
   showView();

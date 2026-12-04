@@ -332,6 +332,13 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const userId = request.headers.get("oai-authenticated-user-id");
+    if (url.pathname === "/api/clips") {
+      try {
+        return await handleClips(request, url, env, userId);
+      } catch {
+        return json({ error: "Clip storage is temporarily unavailable. Try again shortly." }, 503);
+      }
+    }
     if (url.pathname === "/api/social") {
       try {
         return await handleSocial(request, url, env.DB, userId);

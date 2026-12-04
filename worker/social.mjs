@@ -256,3 +256,116 @@ async function handleSocial(request, url, db, userId) {
   if (body.action === "friend-request" && !next) return json({ error: "One of the friends lists is full." }, 409);
   return json({ ok: true, relationship: relation(next) });
 }
+
+
+const clipMaxBytes = 20 * 1024 * 1024;
+const clipLimit = 5;
+
+async function readClipBytes(request, size) {
+  if (!request.body) return null;
+  const reader = request.body.getReader();
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) return offset === size ? bytes : null;
+    if (offset + value.length > size) {
+      await reader.cancel();
+      return null;
+    }
+    bytes.set(value, offset);
+    offset += value.length;
+  }
+}
+
+function clipRange(value, size) {
+  const range = /^bytes=(\d*)-(\d*)$/.exec(value);
+  if (!range || (!range[1] && !range[2])) return null;
+  const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+  const end = range[1] && range[2] ? Math.min(size - 1, Number(range[2])) : size - 1;
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start >= size || start > end) return null;
+  return { offset: start, length: end - start + 1 };
+}
+
+async function handleClips(request, url, env, userId) {
+  if (!userId) return json({ error: "Sign in to view clips." }, 401);
+  const { DB: db, BUCKET: bucket } = env;
+  if (!db || !bucket) return json({ error: "Clip storage is unavailable on this host." }, 503);
+  const query = (sql, ...values) => db.prepare(sql).bind(...values);
+  const id = url.searchParams.get("id");
+  const code = url.searchParams.get("profile");
+  if (request.method === "GET" && code && !id) {
+    if (!profileCodePattern.test(code)) return json({ error: "Profile not found." }, 404);
+    const { results } = await query(
+      `SELECT c.id, c.title FROM social_clips c JOIN social_profiles p ON p.user_id = c.user_id
+       WHERE p.code = ? ORDER BY c.created_at DESC, c.id DESC LIMIT ?`, code, clipLimit,
+    ).all();
+    return json({ clips: results });
+  }
+  if ((request.method === "GET" || request.method === "HEAD") && profileCodePattern.test(id ?? "")) {
+    const clip = await query("SELECT mime, size FROM social_clips WHERE id = ?", id).first();
+    if (!clip) return json({ error: "Clip not found." }, 404);
+    const headers = new Headers({ "Content-Type": clip.mime, "Accept-Ranges": "bytes",
+      "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" });
+    const rangeHeader = request.headers.get("Range");
+    const range = rangeHeader ? clipRange(rangeHeader, clip.size) : undefined;
+    if (rangeHeader && !range) {
+      headers.set("Content-Range", "bytes */" + clip.size);
+      return new Response(null, { status: 416, headers });
+    }
+    if (range) headers.set("Content-Range", "bytes " + range.offset + "-" +
+      (range.offset + range.length - 1) + "/" + clip.size);
+    headers.set("Content-Length", String(range?.length ?? clip.size));
+    if (request.method === "HEAD") return new Response(null, { status: range ? 206 : 200, headers });
+    const object = await bucket.get("profile-clips/" + id, range ? { range } : undefined);
+    if (!object) return json({ error: "Clip not found." }, 404);
+    return new Response(object.body, { status: range ? 206 : 200, headers });
+  }
+  if (request.method !== "POST" && request.method !== "DELETE") return json({ error: "Invalid clip request." }, 400);
+  if (request.headers.get("origin") !== url.origin) return json({ error: "Invalid request origin." }, 403);
+  if (request.method === "DELETE") {
+    if (!profileCodePattern.test(id ?? "") ||
+        !await query("SELECT 1 FROM social_clips WHERE id = ? AND user_id = ?", id, userId).first()) {
+      return json({ error: "Clip not found." }, 404);
+    }
+    await bucket.delete("profile-clips/" + id);
+    await query("DELETE FROM social_clips WHERE id = ? AND user_id = ?", id, userId).run();
+    return json({ ok: true });
+  }
+
+  const title = url.searchParams.get("title")?.trim() ?? "";
+  const mime = request.headers.get("content-type");
+  const size = Number(request.headers.get("content-length"));
+  if (!title || title.length > 60) return json({ error: "Enter a title of up to 60 characters." }, 400);
+  if (!["video/mp4", "video/webm"].includes(mime)) return json({ error: "Choose an MP4 or WebM clip." }, 415);
+  if (!Number.isSafeInteger(size) || size < 12 || size > clipMaxBytes) {
+    return json({ error: "Choose a video up to 20 MB." }, 413);
+  }
+  const profile = await query(`SELECT (SELECT COUNT(*) FROM social_clips WHERE user_id = ?) AS count
+    FROM social_profiles WHERE user_id = ?`, userId, userId).first();
+  if (!profile) return json({ error: "Save your profile before uploading a clip." }, 409);
+  if (profile.count >= clipLimit) return json({ error: "Your profile already has five clips." }, 409);
+
+  const bytes = await readClipBytes(request, size);
+  const signature = mime === "video/mp4" ? [0x66, 0x74, 0x79, 0x70] : [0x1a, 0x45, 0xdf, 0xa3];
+  const offset = mime === "video/mp4" ? 4 : 0;
+  if (!bytes || !signature.every((byte, index) => bytes[offset + index] === byte)) {
+    return json({ error: "That file isn’t a supported MP4 or WebM video." }, 415);
+  }
+  const clipId = crypto.randomUUID().replaceAll("-", "");
+  const key = "profile-clips/" + clipId;
+  await bucket.put(key, bytes, { httpMetadata: { contentType: mime } });
+  try {
+    const result = await query(
+      `INSERT INTO social_clips (id, user_id, title, mime, size, created_at)
+       SELECT ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM social_clips WHERE user_id = ?) < ?`,
+      clipId, userId, title, mime, size, Date.now(), userId, clipLimit,
+    ).run();
+    if (result.meta.changes) return json({ clip: { id: clipId, title } }, 201);
+  } catch (error) {
+    await bucket.delete(key);
+    throw error;
+  }
+  await bucket.delete(key);
+  return json({ error: "Your profile already has five clips." }, 409);
+}
